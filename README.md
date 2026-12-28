@@ -16,7 +16,7 @@ bbojockstudio-web/
 ├── styles.css          # 절제된 기업형 디자인 (딥네이비 · 1px 헤어라인 · 모노크롬)
 ├── app.js              # 해시 라우터 · 카드/상세 렌더 · 체험하기 포털 · 로컬 계정 인증
 ├── data/
-│   └── projects.js     # 프로젝트 12개 데이터 (카드·상세·링크의 단일 소스)
+│   └── projects.js     # 프로젝트 10개 데이터 (카드·상세·링크의 단일 소스)
 ├── assets/             # 최적화된 로고·커버 이미지 (webp/png) · OG 커버 · 파비콘
 ├── robots.txt          # 모든 크롤러 허용 + sitemap 주소
 ├── sitemap.xml         # 사이트맵
@@ -43,9 +43,7 @@ python3 -m http.server 8090
 | tact | 게임 | LIVE | https://tact.bbojock.workers.dev/ |
 | WildRPG | 게임 | ARCHIVE | — (상세 카드) |
 | 진즈키우기 | 게임 | COMING SOON | — (상세 카드) |
-| 단금(鍛金) | 영화·영상 | ARCHIVE | — (상세 카드 · 유튜브 《나잇릴 (NightReel)》) |
 | 걸어서 오사카 속으로 | 영화·영상 | ARCHIVE | — (상세 카드) |
-| 남산 | 영화·영상 | ARCHIVE | — (상세 카드) |
 | EDURIX (에듀릭스) | 앱·서비스 | LIVE | https://srsedu.pages.dev/ |
 | SCHUB | 앱·서비스 | LIVE | https://schub.pages.dev/ |
 | Flight Log | 앱·서비스 | BETA | — (상세 카드, 비공개 베타) |

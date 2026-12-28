@@ -36,7 +36,7 @@
   var ROUTE_META = {
     home: {
       title: 'bbojockstudio — 게임·영화·영상·웹 서비스 제작 스튜디오',
-      desc: 'bbojockstudio는 게임, 영화·영상, 웹 서비스를 직접 기획·제작·출시하는 독립 제작 스튜디오입니다. ELDORIA, GOAT RAMPAGE, RIDGELINE, tact, 단금(鍛金), EDURIX, SCHUB 등 직접 만든 프로젝트를 소개합니다.'
+      desc: 'bbojockstudio는 게임, 영화·영상, 웹 서비스를 직접 기획·제작·출시하는 독립 제작 스튜디오입니다. ELDORIA, GOAT RAMPAGE, RIDGELINE, tact, EDURIX, SCHUB 등 직접 만든 프로젝트를 소개합니다.'
     },
     about: {
       title: '소개 | bbojockstudio',
@@ -48,7 +48,7 @@
     },
     films: {
       title: '영화·영상 | bbojockstudio',
-      desc: 'bbojockstudio의 영화·영상 — 6부작 AI 사극 단금(鍛金), 여행 다큐 걸어서 오사카 속으로, 공포 단편 남산.'
+      desc: 'bbojockstudio의 영화·영상 — 여행 다큐멘터리 걸어서 오사카 속으로.'
     },
     apps: {
       title: '앱·서비스 | bbojockstudio',
