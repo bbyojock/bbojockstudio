@@ -1,21 +1,24 @@
 /* ==========================================================================
    bbojockstudio — app.js
-   라우터 · 프로젝트 카드/상세 · 체험하기 포털 · Firebase Authentication 인증
+   라우터 · 프로젝트 카드/상세 · 체험하기 포털 · Firebase Authentication 인증 ·
+   Firestore 공개 상태(관리자 ON/OFF · URL 자동 점검 결과)
    ========================================================================== */
 (function () {
   'use strict';
 
   /* ─────────────────────────────────────────────────────────────────────
-     Firebase Authentication 설정 (공개 웹 앱 구성)
-     - Firebase 프로젝트: bbojockstudio (Spark 요금제) — EDURIX·SCHUB 프로젝트와 완전히 분리
+     Firebase 설정 (공개 웹 앱 구성)
+     - Firebase 프로젝트: bbojockstudio (Spark 요금제) — 다른 프로젝트와 완전히 분리
      - 로그인 수단: Authentication → 이메일/비밀번호
+     - 공개 상태 문서: Firestore `config/visibility` (공개 읽기, 관리자만 쓰기)
      - 승인된 도메인: localhost · bbojockstudio.firebaseapp.com · bbojockstudio.web.app ·
                       bbojockstudio.pages.dev
      - SDK: Firebase JS SDK v13.5.0 모듈식 ESM (gstatic CDN에서 동적 import, 빌드 도구 불필요)
 
      참고: Firebase 웹 앱의 apiKey는 앱을 식별하는 공개 값입니다(비밀 키가 아님).
      실제 보안은 Firebase Authentication(이메일/비밀번호 검증, ID 토큰 서명)과
-     승인된 도메인 설정이 담당합니다. 서비스 계정 키 같은 비밀 값은 절대 넣지 않습니다.
+     Firestore 보안 규칙(firestore.rules)이 담당합니다.
+     서비스 계정 키 같은 비밀 값은 절대 넣지 않습니다.
      ───────────────────────────────────────────────────────────────────── */
   var FIREBASE_SDK_BASE = 'https://www.gstatic.com/firebasejs/13.5.0/';
   var FIREBASE_CONFIG = {
@@ -26,6 +29,14 @@
     messagingSenderId: '281509007176',
     appId: '1:281509007176:web:787d97aaec787133946d7d'
   };
+  // 관리자 계정은 Firebase Auth UID로만 구분합니다(공개 저장소에 이메일을 넣지 않음).
+  var ADMIN_UID = 'lirGrNpjG6QEwmVf2jjXR6ZREtC3';
+  // 공개 상태 문서 경로: config/visibility
+  // { hidden: { [id]: true }, autoHidden: { [id]: true },
+  //   health: { [id]: { ok, status, error, checkedAt } } }
+  var VISIBILITY_COLLECTION = 'config';
+  var VISIBILITY_DOC = 'visibility';
+
   // 이전 로컬 데모 인증(localStorage)이 남긴 값 — 더 이상 쓰지 않아 첫 실행 때 정리
   var LEGACY_STORAGE_KEYS = ['bbojockstudio.users.v1', 'bbojockstudio.session.v1'];
 
@@ -44,15 +55,15 @@
   var ROUTE_META = {
     home: {
       title: 'bbojockstudio — 게임·영화·영상·웹 서비스 제작 스튜디오',
-      desc: 'bbojockstudio는 게임, 영화·영상, 웹 서비스를 직접 기획·제작·출시하는 독립 제작 스튜디오입니다. ELDORIA, GOAT RAMPAGE, RIDGELINE, tact, EDURIX, SCHUB 등 직접 만든 프로젝트를 소개합니다.'
+      desc: 'bbojockstudio는 게임, 영화·영상, 웹 서비스를 직접 기획·제작·출시하는 독립 제작 스튜디오입니다. ELDORIA, GOAT RAMPAGE, RIDGELINE, Castle Defense, EDURIX, SCHUB 등 직접 만든 프로젝트를 소개합니다.'
     },
     about: {
       title: '소개 | bbojockstudio',
-      desc: 'bbojockstudio는 게임, 영화·영상, 웹 서비스를 직접 기획·제작·출시하는 독립 제작 스튜디오입니다. 분야별 역량과 작업 원칙을 소개합니다.'
+      desc: 'bbojockstudio는 게임, 영상, 웹 서비스를 기획·제작·운영하는 독립 스튜디오입니다. 만드는 것과 일하는 방식을 소개합니다.'
     },
     games: {
       title: '게임 | bbojockstudio',
-      desc: 'bbojockstudio의 게임 — ELDORIA, GOAT RAMPAGE, RIDGELINE, tact, WildRPG, 진즈키우기. 브라우저에서 바로 실행되는 게임을 만듭니다.'
+      desc: 'bbojockstudio의 게임 — ELDORIA, GOAT RAMPAGE, RIDGELINE, Castle Defense, WildRPG, 진즈키우기. 브라우저에서 바로 실행되는 게임을 만듭니다.'
     },
     films: {
       title: '영화·영상 | bbojockstudio',
@@ -91,6 +102,7 @@
   function badgeHTML(status) {
     return '<span class="status-badge ' + statusClass(status) + '"><i></i>' + esc(status) + '</span>';
   }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function getProject(id) {
     for (var i = 0; i < PROJECTS.length; i++) if (PROJECTS[i].id === id) return PROJECTS[i];
     return null;
@@ -98,7 +110,7 @@
 
   /* ── 상태 ─────────────────────────────────────────────────────────── */
   var auth = { user: null };
-  var fb = null;            // Firebase Auth 인스턴스 + SDK 함수 모음 (SDK 로드 후 채워짐)
+  var fb = null;            // Firebase 인스턴스 + SDK 함수 모음 (SDK 로드 후 채워짐)
   var portalFilter = 'all';
   var portalQuery = '';
   var currentRoute = 'home';
@@ -106,7 +118,38 @@
   var authMode = 'login';
   var toastTimer = null;
 
+  // 공개 상태 (Firestore config/visibility)
+  var visibility = {
+    hidden: {},       // 관리자가 직접 숨긴 프로젝트
+    autoHidden: {},   // 하루 1회 URL 점검에서 자동으로 숨긴 프로젝트
+    health: {},       // 프로젝트별 마지막 URL 점검 결과
+    loaded: false,
+    error: null
+  };
+  var pendingVisibility = {};   // 저장 중인 프로젝트 id
+
   var els = {};
+
+  /* ══════════════════════════════════════════════════════════════════
+     공개 상태 — 관리자 판별 · 포함/제외 규칙
+     ══════════════════════════════════════════════════════════════════ */
+  function isAdmin() {
+    return !!(auth.user && auth.user.uid && auth.user.uid === ADMIN_UID);
+  }
+  function isHiddenManually(id) { return visibility.hidden[id] === true; }
+  function isAutoHidden(id) { return visibility.autoHidden[id] === true; }
+  function isProjectHidden(id) { return isHiddenManually(id) || isAutoHidden(id); }
+  function isIssue(id) {
+    var h = visibility.health[id];
+    return isAutoHidden(id) || !!(h && typeof h === 'object' && h.ok === false);
+  }
+  // 현재 사용자에게 보이는 프로젝트 목록
+  // - 관리자: 숨김 프로젝트까지 전부(흐리게 표시)
+  // - 그 외(로그아웃 · 일반 회원): 수동 숨김 · 자동 숨김 모두 제외
+  function visibleProjects() {
+    if (isAdmin()) return PROJECTS.slice();
+    return PROJECTS.filter(function (p) { return !isProjectHidden(p.id); });
+  }
 
   /* ══════════════════════════════════════════════════════════════════
      인증 — Firebase Authentication (이메일/비밀번호)
@@ -120,15 +163,44 @@
   async function loadFirebase() {
     var mods = await Promise.all([
       import(FIREBASE_SDK_BASE + 'firebase-app.js'),
-      import(FIREBASE_SDK_BASE + 'firebase-auth.js')
+      import(FIREBASE_SDK_BASE + 'firebase-auth.js'),
+      import(FIREBASE_SDK_BASE + 'firebase-firestore.js')
     ]);
     var appMod = mods[0];
     var authMod = mods[1];
+    var fsMod = mods[2];
     var app = appMod.initializeApp(FIREBASE_CONFIG);
     var authInstance = authMod.getAuth(app);
     // 세션 유지: 로그인 상태를 이 브라우저(localStorage)에 보존합니다(기본값과 같지만 명시).
     try { await authMod.setPersistence(authInstance, authMod.browserLocalPersistence); } catch (e) { /* 기본값 유지 */ }
-    return { app: app, auth: authInstance, api: authMod };
+    var db = fsMod.getFirestore(app);
+    return { app: app, auth: authInstance, api: authMod, fsApi: fsMod, db: db };
+  }
+
+  /* Firestore config/visibility 실시간 구독 — 공개 읽기
+     실패(오프라인·규칙 오류 등)해도 사이트는 기본 상태(숨김 없음)로 계속 동작합니다. */
+  function subscribeVisibility() {
+    if (!fb || !fb.fsApi || !fb.db) return;
+    try {
+      var ref = fb.fsApi.doc(fb.db, VISIBILITY_COLLECTION, VISIBILITY_DOC);
+      fb.fsApi.onSnapshot(ref, function (snap) {
+        var data = {};
+        try { data = (snap && snap.exists && snap.exists()) ? (snap.data() || {}) : {}; } catch (e) { data = {}; }
+        visibility.hidden = (data.hidden && typeof data.hidden === 'object') ? data.hidden : {};
+        visibility.autoHidden = (data.autoHidden && typeof data.autoHidden === 'object') ? data.autoHidden : {};
+        visibility.health = (data.health && typeof data.health === 'object') ? data.health : {};
+        visibility.loaded = true;
+        visibility.error = null;
+        renderAll();
+      }, function (err) {
+        visibility.error = err || true;
+        visibility.loaded = true;
+        renderAll();
+      });
+    } catch (e) {
+      visibility.error = e || true;
+      visibility.loaded = true;
+    }
   }
 
   function userFromFirebase(fbUser) {
@@ -188,7 +260,7 @@
   /* onAuthStateChanged — 로그인/로그아웃/새로고침 때 메뉴·배지·체험하기 게이트를 갱신 */
   function applyAuthState(fbUser) {
     auth.user = userFromFirebase(fbUser);
-    updateAuthUI();
+    renderAll();
     handleRoute();
   }
 
@@ -205,8 +277,9 @@
     if (els.headerActions) {
       if (loggedIn) {
         els.headerActions.innerHTML =
-          '<span class="account-badge" title="' + esc(auth.user.email || '') + '">' +
+          '<span class="account-badge' + (isAdmin() ? ' is-admin' : '') + '" title="' + esc(auth.user.email || '') + '">' +
             '<span class="dot"></span><span class="name">' + esc(displayName(auth.user)) + '</span>' +
+            (isAdmin() ? '<span class="admin-mark">관리자</span>' : '') +
           '</span>' +
           '<button class="btn btn-sm btn-outline" type="button" data-action="logout">로그아웃</button>';
       } else {
@@ -230,6 +303,7 @@
 
     if (els.portalAccountName) els.portalAccountName.textContent = loggedIn ? displayName(auth.user) : '-';
     if (els.portalAccountEmail) els.portalAccountEmail.textContent = loggedIn ? (auth.user.email || '') : '-';
+    if (els.portalAdminBadge) els.portalAdminBadge.hidden = !isAdmin();
 
     $$('[data-gate-notice]').forEach(function (box) {
       var btn = $('button[data-action="gate-experience"]', box);
@@ -239,6 +313,94 @@
         ? '상단 메뉴의 체험하기에서 바로 실행할 수 있습니다.'
         : '로그인하면 상단 메뉴에 체험하기가 열립니다.';
     });
+  }
+
+  /* ══════════════════════════════════════════════════════════════════
+     공개 상태 저장 — 관리자만 (Firestore 보안 규칙이 서버에서도 거절)
+     ══════════════════════════════════════════════════════════════════ */
+  function cloneMap(m) { return Object.assign({}, m || {}); }
+
+  async function setProjectVisibility(id, makePublic) {
+    if (!isAdmin()) return;
+    var p = getProject(id);
+    if (!p) return;
+    if (pendingVisibility[id]) return;
+    if (!fb || !fb.fsApi || !fb.db) {
+      showToast('공개 상태 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+
+    var prevHidden = cloneMap(visibility.hidden);
+    var prevAuto = cloneMap(visibility.autoHidden);
+    var prevHealth = cloneMap(visibility.health);
+    var nextHidden = cloneMap(visibility.hidden);
+    var nextAuto = cloneMap(visibility.autoHidden);
+    var nextHealth = cloneMap(visibility.health);
+
+    if (makePublic) {
+      delete nextHidden[id];
+      delete nextAuto[id];
+      delete nextHealth[id];   // 복구한 프로젝트의 실패 기록도 지워 문제 목록에서 내립니다(다음 자동 점검 때 다시 기록).
+    } else {
+      nextHidden[id] = true;
+    }
+
+    var payload = { hidden: nextHidden, autoHidden: nextAuto };
+    if (makePublic && Object.prototype.hasOwnProperty.call(prevHealth, id)) payload.health = nextHealth;
+
+    // 낙관적 반영
+    pendingVisibility[id] = true;
+    visibility.hidden = nextHidden;
+    visibility.autoHidden = nextAuto;
+    visibility.health = nextHealth;
+    renderAll();
+
+    try {
+      await fb.fsApi.setDoc(
+        fb.fsApi.doc(fb.db, VISIBILITY_COLLECTION, VISIBILITY_DOC),
+        payload,
+        { merge: true }
+      );
+      delete pendingVisibility[id];
+      showToast(p.title + (makePublic ? ' 공개를 켰습니다.' : ' 공개를 숨겼습니다.'));
+      renderAll();
+    } catch (err) {
+      // 실패 시 되돌림
+      delete pendingVisibility[id];
+      visibility.hidden = prevHidden;
+      visibility.autoHidden = prevAuto;
+      visibility.health = prevHealth;
+      renderAll();
+      showToast('공개 상태 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+    }
+  }
+
+  /* ── URL 점검 결과 표시 도우미 ──────────────────────────────────── */
+  function parseCheckDate(v) {
+    if (v == null || v === '') return null;
+    try {
+      if (typeof v === 'object' && typeof v.toDate === 'function') return v.toDate();
+      var d = new Date(v);
+      return isNaN(d.getTime()) ? null : d;
+    } catch (e) { return null; }
+  }
+  function formatCheckedAt(v) {
+    var d = parseCheckDate(v);
+    if (!d) return v ? String(v) : '';
+    return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) +
+      ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function latestCheck() {
+    var any = false;
+    var max = null;
+    PROJECTS.forEach(function (p) {
+      var h = visibility.health[p.id];
+      if (!h || typeof h !== 'object') return;
+      any = true;
+      var d = parseCheckDate(h.checkedAt);
+      if (d && (!max || d > max)) max = d;
+    });
+    return { any: any, at: max };
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -259,12 +421,28 @@
     return plateHTML(p);
   }
 
+  /* 관리자 전용 — 카드 안 공개 ON / 숨김 OFF 토글 */
+  function visToggleHTML(p) {
+    var hidden = isProjectHidden(p.id);
+    var pending = !!pendingVisibility[p.id];
+    return '<button class="vis-toggle' + (hidden ? ' is-off' : '') + '" type="button" role="switch"' +
+      ' aria-checked="' + (hidden ? 'false' : 'true') + '"' +
+      ' data-vis-toggle="' + esc(p.id) + '"' +
+      ' aria-label="' + esc(p.title) + ' 공개 상태 전환 (현재 ' + (hidden ? '숨김' : '공개') + ')"' +
+      (pending ? ' disabled' : '') + '>' +
+      '<span class="vis-opt vis-on">공개 ON</span>' +
+      '<span class="vis-opt vis-off">숨김 OFF</span>' +
+      '</button>';
+  }
+
   /* context: 'public' — 공개 페이지 카드 (상세 모달만)
       context: 'portal' — 체험하기 포털 카드 (라이브 프로젝트는 외부 링크) */
   function cardHTML(p, context) {
     var url = safeUrl(p.url);
     var cat = CATEGORY[p.category] || { label: p.category, en: '' };
     var isPortal = context === 'portal';
+    var admin = isAdmin();
+    var hidden = admin && isProjectHidden(p.id);
 
     var mediaTag;
     if (isPortal && url) {
@@ -292,44 +470,204 @@
 
     var tags = (p.tags || []).slice(0, 4).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
 
-    return '<article class="work-card" data-project="' + esc(p.id) + '">' +
+    var metaRight = badgeHTML(p.status);
+    if (hidden) {
+      metaRight = '<span class="vis-flag">HIDDEN / 숨김</span>' + metaRight;
+    }
+
+    var adminRow = '';
+    if (admin) {
+      adminRow = '<div class="work-card-admin">' + visToggleHTML(p) +
+        (isAutoHidden(p.id) ? '<span class="vis-flag is-auto">URL 오류 자동 숨김</span>' : '') +
+        '</div>';
+    }
+
+    return '<article class="work-card' + (hidden ? ' is-hidden-admin' : '') + '" data-project="' + esc(p.id) + '">' +
       mediaTag +
       '<div class="work-card-body">' +
-        '<div class="work-meta-row"><span class="work-cat">' + esc(cat.label) + '</span>' + badgeHTML(p.status) + '</div>' +
+        '<div class="work-meta-row"><span class="work-cat">' + esc(cat.label) + '</span><span class="work-meta-right">' + metaRight + '</span></div>' +
         '<h3 class="work-card-title">' + esc(p.title) + '</h3>' +
         '<p class="work-card-sub">' + esc(p.subtitle || '') + '</p>' +
         '<p class="work-card-summary">' + esc(p.summary || '') + '</p>' +
         (tags ? '<ul class="work-tags">' + tags + '</ul>' : '') +
         '<div class="work-card-actions">' + actions + '</div>' +
+        adminRow +
       '</div>' +
     '</article>';
   }
 
+  /* ── 홈 히어로 쇼케이스 ─────────────────────────────────────────── */
+  // 기본은 ELDORIA. 숨겨지면 첫 번째 공개 대표 LIVE 프로젝트로 교체합니다.
+  function pickHeroProject() {
+    var list = visibleProjects();
+    if (!list.length) return null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === 'eldoria') return list[i];
+    for (var j = 0; j < list.length; j++) if (list[j].featured && list[j].status === 'LIVE') return list[j];
+    for (var k = 0; k < list.length; k++) if (list[k].featured) return list[k];
+    return list[0];
+  }
+  function renderHero() {
+    if (!els.heroFeature) return;
+    var p = pickHeroProject();
+    if (!p) { els.heroFeature.innerHTML = ''; return; }
+    var url = safeUrl(p.url);
+    var linkAttrs = url
+      ? ' href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"'
+      : ' href="#/games"';
+    var media;
+    if (p.image) {
+      media = '<img src="' + esc(p.image) + '" alt="' + esc(p.imageAlt || p.title) + '" width="960" height="540">';
+    } else {
+      media = plateHTML(p);
+    }
+    var metaParts = [];
+    if (p.subtitle) metaParts.push(p.subtitle);
+    if (p.meta) metaParts.push(p.meta);
+    els.heroFeature.innerHTML =
+      '<a class="hero-feature-media"' + linkAttrs + ' aria-label="' + esc(p.title) + ' 프로젝트 보기">' + media + '</a>' +
+      '<figcaption>' +
+        badgeHTML(p.status) +
+        '<span class="hero-feature-title">' + esc(p.title) + '</span>' +
+        '<span class="hero-feature-meta">' + esc(metaParts.join(' · ')) + '</span>' +
+      '</figcaption>';
+  }
+
+  /* ── 홈 숫자 요약 ───────────────────────────────────────────────── */
+  function renderStats() {
+    var list = visibleProjects();
+    var live = list.filter(function (p) { return p.status === 'LIVE'; }).length;
+    var soon = list.filter(function (p) { return p.status === 'COMING SOON'; });
+    if (els.statProjects) els.statProjects.textContent = pad2(list.length);
+    if (els.statLive) els.statLive.textContent = pad2(live);
+
+    if (els.statNextNum && els.statNextLabel) {
+      var eldoriaVisible = false;
+      for (var i = 0; i < list.length; i++) if (list[i].id === 'eldoria') eldoriaVisible = true;
+      if (eldoriaVisible) {
+        els.statNextNum.textContent = '2027';
+        els.statNextLabel.textContent = '차기 출시작 ELDORIA';
+      } else {
+        els.statNextNum.textContent = pad2(soon.length);
+        els.statNextLabel.textContent = '출시 예정 프로젝트';
+      }
+    }
+  }
+
+  /* ── 홈 분야별 개수 ─────────────────────────────────────────────── */
+  function renderCategoryCounts() {
+    var list = visibleProjects();
+    $$('[data-cat-count]').forEach(function (el) {
+      var cat = el.getAttribute('data-cat-count');
+      var n = list.filter(function (p) { return p.category === cat; }).length;
+      el.innerHTML = n + '개 프로젝트 <span aria-hidden="true">→</span>';
+    });
+  }
+
   function renderHomeFeatured() {
     if (!els.homeFeatured) return;
-    var featured = PROJECTS.filter(function (p) { return p.featured; }).slice(0, 6);
-    els.homeFeatured.innerHTML = featured.map(function (p) { return cardHTML(p, 'public'); }).join('');
+    var list = visibleProjects();
+    var feat = list.filter(function (p) { return p.featured; }).slice(0, 6);
+    // 3×2 그리드를 유지하기 위해 부족한 칸은 공개된 다른 프로젝트로 채웁니다.
+    if (feat.length < 6) {
+      for (var i = 0; i < list.length && feat.length < 6; i++) {
+        if (feat.indexOf(list[i]) === -1) feat.push(list[i]);
+      }
+    }
+    els.homeFeatured.innerHTML = feat.map(function (p) { return cardHTML(p, 'public'); }).join('');
   }
   function renderCategoryGrids() {
+    var list = visibleProjects();
     ['game', 'film', 'app'].forEach(function (cat) {
       var grid = document.getElementById('grid-' + cat + 's');
       if (!grid) return;
-      grid.innerHTML = PROJECTS.filter(function (p) { return p.category === cat; })
+      grid.innerHTML = list.filter(function (p) { return p.category === cat; })
         .map(function (p) { return cardHTML(p, 'public'); }).join('');
     });
   }
   function setTabCounts() {
-    var counts = { all: PROJECTS.length, game: 0, film: 0, app: 0 };
-    PROJECTS.forEach(function (p) { if (counts[p.category] != null) counts[p.category]++; });
+    var list = visibleProjects();
+    var counts = { all: list.length, game: 0, film: 0, app: 0 };
+    list.forEach(function (p) { if (counts[p.category] != null) counts[p.category]++; });
     $$('[data-count]').forEach(function (el) {
       var key = el.getAttribute('data-count');
       el.textContent = String(counts[key] != null ? counts[key] : 0);
     });
   }
+
+  /* ── 체험하기 — 관리자 패널 (공개 상태 관리 · 문제 있는 항목) ────── */
+  function adminPanelHTML() {
+    var hiddenList = PROJECTS.filter(function (p) { return isProjectHidden(p.id); });
+    var issues = PROJECTS.filter(function (p) { return isIssue(p.id); });
+    var check = latestCheck();
+
+    var chips = PROJECTS.map(function (p) {
+      var hidden = isProjectHidden(p.id);
+      var pending = !!pendingVisibility[p.id];
+      return '<button class="admin-chip' + (hidden ? ' is-off' : '') + '" type="button"' +
+        ' data-vis-toggle="' + esc(p.id) + '" aria-pressed="' + (hidden ? 'true' : 'false') + '"' +
+        ' title="' + esc(p.title) + ' — ' + (hidden ? '숨김 상태 · 눌러서 공개' : '공개 상태 · 눌러서 숨김') + '"' +
+        (pending ? ' disabled' : '') + '>' +
+        '<span class="admin-chip-name">' + esc(p.title) + '</span>' +
+        '<span class="admin-chip-state">' + (hidden ? '숨김 OFF' : '공개 ON') + '</span>' +
+      '</button>';
+    }).join('');
+
+    var issuesBody;
+    if (issues.length) {
+      issuesBody = '<ul class="issue-list">' + issues.map(function (p) {
+        var h = (visibility.health[p.id] && typeof visibility.health[p.id] === 'object') ? visibility.health[p.id] : {};
+        var statusText = (h.status == null || h.status === '') ? '응답 없음' : ('HTTP ' + h.status);
+        var err = h.error ? String(h.error) : '';
+        var checked = formatCheckedAt(h.checkedAt);
+        var pending = !!pendingVisibility[p.id];
+        return '<li class="issue-row" data-issue="' + esc(p.id) + '">' +
+          '<div class="issue-main">' +
+            '<div class="issue-title"><strong>' + esc(p.title) + '</strong>' +
+              (isAutoHidden(p.id) ? '<span class="vis-flag is-auto">자동 숨김</span>' : '<span class="vis-flag">점검 오류</span>') +
+            '</div>' +
+            (p.url ? '<span class="issue-url">' + esc(p.url) + '</span>' : '') +
+            '<div class="issue-detail">' +
+              '<span class="issue-code">' + esc(statusText) + '</span>' +
+              (err ? '<span class="issue-err">' + esc(err) + '</span>' : '') +
+              '<span class="issue-time">' + (checked ? '마지막 점검 ' + esc(checked) : '점검 기록 없음') + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<button class="btn btn-sm btn-dark issue-restore" type="button" data-vis-restore="' + esc(p.id) + '"' + (pending ? ' disabled' : '') + '>다시 공개(복구)</button>' +
+        '</li>';
+      }).join('') + '</ul>';
+    } else {
+      issuesBody = '<p class="issue-ok">' +
+        '<span class="issue-ok-text">URL 상태 정상 · ' + (check.any ? '전체 라이브 점검됨' : '자동 점검 대기 중') + '</span>' +
+        '<span class="issue-time">' + (check.at ? '마지막 점검 ' + esc(formatCheckedAt(check.at)) : '하루 1회 자동 점검') + '</span>' +
+      '</p>';
+    }
+
+    return '<div class="admin-panel-head">' +
+        '<div class="admin-panel-title"><span class="admin-mark">관리자</span><strong>공개 상태 관리</strong></div>' +
+        '<div class="admin-panel-meta">공개 <b>' + (PROJECTS.length - hiddenList.length) + '</b> · 숨김 <b>' + hiddenList.length + '</b>건</div>' +
+      '</div>' +
+      '<div class="admin-quick" role="group" aria-label="프로젝트 공개 상태 빠른 전환">' + chips + '</div>' +
+      '<div class="admin-issues">' +
+        '<div class="admin-issues-head"><strong>문제 있는 항목</strong><span class="admin-issues-count' + (issues.length ? ' is-warn' : '') + '">' + issues.length + '건</span></div>' +
+        issuesBody +
+      '</div>';
+  }
+
   function renderPortal() {
     if (!els.experienceGrid) return;
+
+    if (els.adminPanel) {
+      if (isAdmin()) {
+        els.adminPanel.hidden = false;
+        els.adminPanel.innerHTML = adminPanelHTML();
+      } else {
+        els.adminPanel.hidden = true;
+        els.adminPanel.innerHTML = '';
+      }
+    }
+
     var q = portalQuery.trim().toLowerCase();
-    var list = PROJECTS.filter(function (p) {
+    var list = visibleProjects().filter(function (p) {
       if (portalFilter !== 'all' && p.category !== portalFilter) return false;
       if (!q) return true;
       var haystack = [p.title, p.subtitle, p.summary, (p.tags || []).join(' '), (CATEGORY[p.category] || {}).label || ''].join(' ').toLowerCase();
@@ -391,14 +729,31 @@
         '<div class="detail-actions">' + actions + '</div>' +
       '</div>';
   }
+  var openDetailId = null;
   function openDetail(id) {
     var p = getProject(id);
     if (!p || !els.detailBody || !els.detailModal) return;
+    // 숨김 프로젝트는 관리자 외에는 상세 모달도 열지 않습니다.
+    if (!isAdmin() && isProjectHidden(id)) {
+      showToast('현재 공개되지 않은 프로젝트입니다.');
+      return;
+    }
+    openDetailId = id;
     els.detailBody.innerHTML = detailHTML(p);
     openModal(els.detailModal);
   }
   function closeDetail() {
+    openDetailId = null;
     if (els.detailModal) closeModal(els.detailModal);
+  }
+  function syncDetailIfOpen() {
+    if (!openDetailId || !els.detailModal || els.detailModal.hidden) return;
+    var p = getProject(openDetailId);
+    if (!p || (!isAdmin() && isProjectHidden(openDetailId))) {
+      els.detailModal.hidden = true;
+      openDetailId = null;
+      syncBodyScrollLock();
+    }
   }
 
   /* ── 모달 공통 ───────────────────────────────────────────────────── */
@@ -530,9 +885,7 @@
 
       els.authForm.reset();
       closeAuthModal();
-      updateAuthUI();
-      renderHomeFeatured();
-      renderCategoryGrids();
+      renderAll();
       showToast(displayName(auth.user) + '님, 환영합니다. 체험하기가 열렸습니다.');
       if (location.hash !== '#/experience') location.hash = '#/experience';
       else handleRoute();
@@ -561,6 +914,23 @@
     els.toast.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { els.toast.hidden = true; }, 3400);
+  }
+
+  /* ══════════════════════════════════════════════════════════════════
+     전체 렌더
+     ══════════════════════════════════════════════════════════════════ */
+  function renderAll() {
+    document.documentElement.setAttribute('data-visibility', visibility.loaded ? (visibility.error ? 'error' : 'ready') : 'pending');
+    document.documentElement.setAttribute('data-admin', isAdmin() ? '1' : '0');
+    updateAuthUI();
+    renderHero();
+    renderStats();
+    renderCategoryCounts();
+    renderHomeFeatured();
+    renderCategoryGrids();
+    setTabCounts();
+    renderPortal();
+    syncDetailIfOpen();
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -632,6 +1002,23 @@
   function handleDocumentClick(e) {
     var target = e.target;
     if (!(target instanceof Element)) return;
+
+    // 관리자 — 프로젝트 공개 ON/OFF 토글 (카드 · 공개 상태 관리 칩 공통)
+    var visBtn = target.closest('[data-vis-toggle]');
+    if (visBtn) {
+      e.preventDefault();
+      var visId = visBtn.getAttribute('data-vis-toggle');
+      setProjectVisibility(visId, isProjectHidden(visId));
+      return;
+    }
+
+    // 관리자 — 문제 있는 항목 다시 공개(복구)
+    var restoreBtn = target.closest('[data-vis-restore]');
+    if (restoreBtn) {
+      e.preventDefault();
+      setProjectVisibility(restoreBtn.getAttribute('data-vis-restore'), true);
+      return;
+    }
 
     var detailBtn = target.closest('[data-detail]');
     if (detailBtn) {
@@ -705,8 +1092,14 @@
       primaryNav: document.getElementById('primaryNav'),
       navToggle: document.getElementById('navToggle'),
       heroNote: document.getElementById('heroNote'),
+      heroFeature: document.getElementById('heroFeature'),
       ctaActions: document.getElementById('ctaActions'),
+      statProjects: document.getElementById('statProjects'),
+      statLive: document.getElementById('statLive'),
+      statNextNum: document.getElementById('statNextNum'),
+      statNextLabel: document.getElementById('statNextLabel'),
       homeFeatured: document.getElementById('homeFeatured'),
+      adminPanel: document.getElementById('adminPanel'),
       experienceGrid: document.getElementById('experienceGrid'),
       experienceEmpty: document.getElementById('experienceEmpty'),
       portalTabs: document.getElementById('portalTabs'),
@@ -714,6 +1107,7 @@
       portalResultCount: document.getElementById('portalResultCount'),
       portalAccountName: document.getElementById('portalAccountName'),
       portalAccountEmail: document.getElementById('portalAccountEmail'),
+      portalAdminBadge: document.getElementById('portalAdminBadge'),
       authModal: document.getElementById('authModal'),
       authForm: document.getElementById('authForm'),
       authTitle: document.getElementById('authTitle'),
@@ -733,12 +1127,8 @@
     // 이전 로컬 데모 인증이 남긴 값 정리
     clearLegacyLocalAccounts();
 
-    // 렌더 (Firebase 인증 상태를 받기 전에는 로그아웃 상태로 표시)
-    setTabCounts();
-    renderHomeFeatured();
-    renderCategoryGrids();
-    updateAuthUI();
-    renderPortal();
+    // 렌더 (Firebase 인증·공개 상태를 받기 전에는 로그아웃 · 기본 상태로 표시)
+    renderAll();
     handleRoute();
 
     // 이벤트
@@ -767,9 +1157,10 @@
       });
     });
 
-    // Firebase Authentication 초기화 + 인증 상태 구독 (저장된 세션 복원 포함)
+    // Firebase Authentication 초기화 + 인증 상태 구독 + 공개 상태(config/visibility) 실시간 구독
     try {
       fb = await loadFirebase();
+      subscribeVisibility();
       fb.api.onAuthStateChanged(fb.auth, function (fbUser) {
         applyAuthState(fbUser);
       });

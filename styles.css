@@ -697,6 +697,127 @@ ul, ol { padding: 0; list-style: none; }
   text-align: center;
 }
 
+/* ── Admin — 공개 상태 관리 ──────────────────────────────────────────── */
+.account-badge.is-admin { max-width: 340px; }
+.admin-mark {
+  display: inline-flex; align-items: center;
+  padding: 2px 6px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  font-size: 10px; font-weight: 700; letter-spacing: .12em; line-height: 1.4;
+  color: var(--ink); background: #fff; white-space: nowrap;
+}
+.portal-admin-mark {
+  margin-top: 8px; align-self: flex-start;
+  display: inline-flex; align-items: center;
+  padding: 2px 7px;
+  border: 1px solid rgba(255,255,255,.5);
+  border-radius: var(--radius);
+  font-size: 10px; font-weight: 700; letter-spacing: .12em; line-height: 1.4; color: #fff;
+}
+
+.admin-panel {
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fff;
+  margin-bottom: 28px;
+}
+.admin-panel-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 13px 20px;
+  background: var(--ink); color: #fff;
+  flex-wrap: wrap;
+}
+.admin-panel-title { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; }
+.admin-panel-title strong { font-weight: 700; letter-spacing: -0.01em; }
+.admin-panel-title .admin-mark { border-color: rgba(255,255,255,.65); color: #fff; background: transparent; }
+.admin-panel-meta { font-size: 12px; color: #9FB3C8; letter-spacing: .02em; }
+.admin-panel-meta b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.admin-quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+.admin-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 14px;
+  background: #fff; border: 0;
+  border-right: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2);
+  text-align: left; font-size: 12.5px; color: var(--ink);
+  transition: background .14s;
+}
+.admin-chip:hover { background: var(--paper); }
+.admin-chip:disabled { opacity: .55; cursor: default; }
+.admin-chip-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-chip-state {
+  flex: none;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .04em; line-height: 1.4;
+  padding: 2px 6px; border: 1px solid var(--line); border-radius: var(--radius);
+  color: var(--ok); background: var(--paper); white-space: nowrap;
+}
+.admin-chip.is-off .admin-chip-name { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.admin-chip.is-off .admin-chip-state { color: var(--amber); border-color: currentColor; background: #fff; }
+
+.admin-issues { padding: 14px 20px 16px; }
+.admin-issues-head { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+.admin-issues-head strong { font-size: 11.5px; font-weight: 700; letter-spacing: .14em; color: var(--slate); text-transform: uppercase; }
+.admin-issues-count {
+  font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: var(--radius);
+  border: 1px solid var(--line); color: var(--muted); background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+.admin-issues-count.is-warn { color: var(--amber); border-color: currentColor; background: #fff; }
+.issue-ok {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  border: 1px solid var(--line); background: var(--paper); padding: 10px 14px;
+  font-size: 13px; color: var(--ink);
+}
+.issue-ok-text { font-weight: 600; }
+.issue-ok-text::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-right: 8px; vertical-align: 1px; }
+.issue-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.issue-list { border-top: 1px solid var(--line); }
+.issue-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 12px 0; border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
+.issue-row:last-child { border-bottom: none; }
+.issue-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.issue-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.issue-title strong { font-size: 14px; font-weight: 700; }
+.issue-url { font-family: var(--mono); font-size: 11.5px; color: var(--slate); word-break: break-all; }
+.issue-detail { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; }
+.issue-code { font-family: var(--mono); font-size: 11px; font-weight: 700; color: #A13A3A; border: 1px solid #EBC9C9; background: #FAF1F1; padding: 1px 6px; border-radius: var(--radius); }
+.issue-err { color: #A13A3A; }
+.issue-restore { flex: none; }
+
+.work-meta-right { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.vis-flag {
+  display: inline-flex; align-items: center;
+  font-size: 10px; font-weight: 700; letter-spacing: .08em; line-height: 1.4;
+  padding: 2px 6px; border: 1px solid var(--amber); color: var(--amber);
+  border-radius: var(--radius); white-space: nowrap; background: #fff;
+}
+.vis-flag.is-auto { border-color: #A13A3A; color: #A13A3A; }
+
+.work-card-admin { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+.vis-toggle {
+  display: inline-flex; align-items: stretch;
+  border: 1px solid var(--ink); border-radius: var(--radius);
+  background: #fff; padding: 0; overflow: hidden;
+  font-size: 11px; font-weight: 700; letter-spacing: .04em; line-height: 1;
+  transition: border-color .14s;
+}
+.vis-toggle .vis-opt { padding: 6px 9px; color: var(--muted); transition: background .14s, color .14s; }
+.vis-toggle .vis-on { background: var(--ink); color: #fff; }
+.vis-toggle.is-off .vis-on { background: #fff; color: var(--muted); }
+.vis-toggle.is-off .vis-off { background: var(--ink); color: #fff; }
+.vis-toggle:hover { border-color: var(--navy-2); }
+.vis-toggle:disabled { opacity: .55; cursor: default; }
+
+.work-card.is-hidden-admin { border-style: dashed; border-color: var(--soft); background: var(--paper); }
+.work-card.is-hidden-admin .work-card-media { opacity: .42; filter: grayscale(.7); }
+.work-card.is-hidden-admin .work-card-title,
+.work-card.is-hidden-admin .work-card-sub,
+.work-card.is-hidden-admin .work-card-summary { color: var(--muted); }
+
 /* ── Responsive ─────────────────────────────────────────────────────── */
 @media (max-width: 1080px) {
   .hero-grid { grid-template-columns: 1fr; gap: 44px; }
@@ -783,6 +904,12 @@ ul, ol { padding: 0; list-style: none; }
   .stat strong { font-size: 25px; }
   .work-card-body { padding: 18px 18px 16px; }
   .gate-page { padding: 70px 0 80px; }
+  .admin-panel-head { padding: 12px 14px; }
+  .admin-issues { padding: 12px 14px 14px; }
+  .admin-chip { padding: 9px 10px; font-size: 12px; }
+  .admin-quick { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .issue-row { gap: 10px; }
+  .issue-restore { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

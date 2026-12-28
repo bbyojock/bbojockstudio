@@ -14,7 +14,7 @@
 bbojockstudio-web/
 ├── index.html          # 모든 뷰(홈/소개/게임/영화·영상/앱·서비스/체험하기/로그인 게이트) + 메타·SEO·모달
 ├── styles.css          # 절제된 기업형 디자인 (딥네이비 · 1px 헤어라인 · 모노크롬)
-├── app.js              # 해시 라우터 · 카드/상세 렌더 · 체험하기 포털 · Firebase Authentication 인증
+├── app.js              # 해시 라우터 · 카드/상세 렌더 · 체험하기 포털 · Firebase Authentication 인증 · Firestore 공개 상태
 ├── data/
 │   └── projects.js     # 프로젝트 10개 데이터 (카드·상세·링크의 단일 소스)
 ├── assets/             # 최적화된 로고·커버 이미지 (webp/png) · OG 커버 · 파비콘
@@ -22,6 +22,7 @@ bbojockstudio-web/
 ├── sitemap.xml         # 사이트맵
 ├── _headers            # Cloudflare Pages 보안·캐시 헤더
 ├── _redirects          # (해시 라우팅이라 현재 규칙 없음 — 주석 참고)
+├── firestore.rules     # Firestore 보안 규칙 사본 (Console에 게시한 내용과 동일)
 └── README.md
 ```
 
@@ -40,7 +41,7 @@ python3 -m http.server 8090
 | ELDORIA | 게임 | COMING SOON (2027.02.25 출시 예정) | — (상세 카드) |
 | GOAT RAMPAGE (염소 게임) | 게임 | LIVE | https://goatram.onrender.com/ |
 | RIDGELINE | 게임 | LIVE | https://ridgeline-mtb.bbojock.workers.dev/ |
-| tact | 게임 | LIVE | https://tact.bbojock.workers.dev/ |
+| Castle Defense | 게임 | LIVE | https://ndefense.pages.dev/ |
 | WildRPG | 게임 | ARCHIVE | — (상세 카드) |
 | 진즈키우기 | 게임 | COMING SOON | — (상세 카드) |
 | 걸어서 오사카 속으로 | 영화·영상 | ARCHIVE | — (상세 카드) |
@@ -69,7 +70,34 @@ python3 -m http.server 8090
 - 오류는 한국어로 안내합니다 — `auth/email-already-in-use`, `auth/invalid-credential`, `auth/weak-password`, `auth/invalid-email`, `auth/too-many-requests`, `auth/network-request-failed` 등.
 - 다른 도메인을 추가로 붙일 때는 Firebase Console → Authentication → 설정 → **승인된 도메인**에 그 도메인을 추가하세요.
 - 이전 버전의 로컬 데모 계정(`localStorage`의 `bbojockstudio.users.v1` · `bbojockstudio.session.v1`)은 첫 실행 때 자동으로 정리됩니다.
-- 현재 Firestore 등 데이터베이스는 사용하지 않습니다(인증만 사용). 나중에 프로필 저장이 필요하면 Firebase 프로젝트 `bbojockstudio`에 별도로 추가합니다.
+- 데이터베이스는 Cloud Firestore `(default)` 하나만 사용하며, 프로젝트 공개 상태 문서(`config/visibility`) 외의 경로는 규칙에서 모두 차단합니다(아래 참고).
+
+## 공개 상태 · 관리자 ON/OFF (Cloud Firestore)
+
+프로젝트 공개 상태는 Firestore 문서 **`config/visibility`** 하나로 관리합니다.
+
+| 항목 | 값 |
+| --- | --- |
+| 데이터베이스 | Cloud Firestore `(default)` · `asia-northeast3` (서울) · Spark 무료 요금제 · 프로덕션 모드 |
+| 문서 경로 | `config/visibility` |
+| 보안 규칙 | 저장소의 `firestore.rules` (Firebase Console → Firestore → 규칙에 게시) |
+| 읽기 | 누구나 (공개 읽기) |
+| 쓰기 | 관리자 UID `lirGrNpjG6QEwmVf2jjXR6ZREtC3` 로그인 시에만 |
+
+문서 구조:
+
+```
+config/visibility
+├── hidden:     { [projectId]: true }   # 관리자가 직접 숨김 (공개 ON / 숨김 OFF 토글)
+├── autoHidden: { [projectId]: true }   # 하루 1회 URL 점검에서 자동으로 숨김
+└── health:     { [projectId]: { ok: boolean, status: number|null, error: string|null, checkedAt: string } }
+```
+
+- **관리자 화면**: 관리자 UID로 로그인하면 상단에 `관리자` 표시가 붙고, `체험하기` 상단에 **`공개 상태 관리`** 패널(프로젝트별 `공개 ON / 숨김 OFF` 1클릭 전환)과 **`문제 있는 항목`** 패널(`autoHidden` 또는 `health[id].ok === false`인 프로젝트의 URL·HTTP 상태·오류·마지막 점검 시각 + `다시 공개(복구)` 버튼)이 나타납니다. 문제가 없으면 `URL 상태 정상 · 전체 라이브 점검됨`(또는 `자동 점검 대기 중`)을 표시합니다.
+- **일반 방문자**: `hidden[id] === true` 또는 `autoHidden[id] === true`인 프로젝트는 홈 히어로 · 숫자 요약 · 대표 프로젝트 · 분야별 페이지 · 체험하기 · 상세 모달 어디에도 나오지 않습니다. 관리자에게는 흐리게 `HIDDEN / 숨김`으로 표시되어 다시 켤 수 있습니다.
+- 공개 상태는 `onSnapshot`으로 실시간 반영되고, 저장은 `setDoc(..., { merge: true })`로 즉시 기록됩니다. 저장에 실패하면 화면을 되돌리고 안내합니다.
+- Firestore를 읽지 못하는 환경(오프라인 등)에서는 숨김 없음(전체 공개)으로 안전하게 동작합니다.
+- 관리자 계정은 공개 저장소에 이메일을 적지 않고 Firebase Auth **UID로만** 구분합니다.
 
 ## 배포 (Cloudflare Pages)
 
