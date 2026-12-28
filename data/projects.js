@@ -71,24 +71,25 @@ window.BBOJOCK_PROJECTS = [
     ]
   },
   {
-    id: 'tact',
+    id: 'ndefense',
     category: 'game',
-    title: 'tact',
-    subtitle: 'REALISTIC TACTICAL BR — 극사실 발리스틱 FPS',
+    title: 'Castle Defense',
+    subtitle: '픽셀아트 성 지키기 디펜스 액션',
     status: 'LIVE',
-    meta: 'C++ WASM · Cloudflare Multiplayer',
-    url: 'https://tact.bbojock.workers.dev/',
-    image: 'assets/tact.webp',
-    imageAlt: 'tact 인게임 화면 — 도심 맵과 1인칭 총기',
+    meta: '32 스테이지 · 6개 지역 · PC·모바일 웹',
+    url: 'https://ndefense.pages.dev/',
+    image: 'assets/ndefense.webp',
+    imageAlt: 'Castle Defense 메인 화면 — 픽셀아트 성과 게임 메뉴',
     featured: true,
-    tags: ['C++ WASM', '발리스틱', 'FPS', '배틀로얄', 'Cloudflare'],
-    summary: 'C++ WASM 탄도 엔진으로 구동되는 극사실주의 배틀로얄 FPS. Cloudflare Workers 멀티플레이와 오프라인 AI 봇을 지원합니다.',
+    tags: ['픽셀아트', '디펜스', '액션', '멀티플레이', '웹'],
+    summary: '무너진 왕국의 마지막 성벽을 지키는 픽셀아트 성 디펜스 액션. 영웅을 조종하고 용병·포탑·함정을 배치해 몰려오는 적을 막아냅니다.',
     details: [
-      '모드: 배틀 로얄(16인 자유전), 팀 데스매치(4v4·6v6), 1v1 결투(라운드제), 커스텀 매치.',
-      '무기: M4A1 · AKM · MP5A3 · MK14 EBR · M249 · M24 · 권총 · 전투 단검 · 60mm 박격포 등.',
-      'C++로 컴파일한 WASM 탄도 엔진 — 외부 탄도, 공기 밀도, 측풍, 스핀 드리프트, 반동·총구 앙등, 탄피 바운스.',
-      '오퍼레이터 커스터마이즈(위장복 색, 복면, 헬멧·조끼 스타일), 시간대·조명 선택, 봇 난이도.',
-      'PC·모바일 터치 조작, FPS 감도 설정, 전체화면.'
+      '영웅 5개 직업 — 용사 · 레인저 · 마법사 · 성기사 · 도적. 직업마다 고유 스킬과 승급 단계가 있습니다.',
+      '스테이지 32개, 초원 왕국 · 어둠의 숲 · 얼어붙은 성채 · 마왕의 영역 · 신선계 · 용궁 6개 지역. 스테이지마다 난이도와 웨이브 구성이 다릅니다.',
+      '고블린 · 오크 · 오우거 킹 · 해골 병사부터 지역 보스와 마왕까지, 웨이브를 막아내면 보상과 별을 받습니다.',
+      '용병 고용, 포탑 · 바리케이드 · 가시 함정 설치와 업그레이드, 웨이브 사이 강화.',
+      '유물·용병 카드 뽑기와 강화, 무한 모드, 친구와 방 코드로 연결하는 1:1 멀티플레이 대전, AI 연습 대전.',
+      'WASD/방향키 이동, Q·E·R 스킬, 1·2·3 고용, Z·X·C 설치, Space 웨이브 시작. 모바일은 드래그 이동과 터치 버튼 조작.'
     ]
   },
   {
