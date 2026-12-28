@@ -131,27 +131,6 @@ window.BBOJOCK_PROJECTS = [
 
   /* ───────────── FILMS ───────────── */
   {
-    id: 'dangeum',
-    category: 'film',
-    title: '단금(鍛金)',
-    subtitle: '6부작 AI 사극 드라마',
-    status: 'ARCHIVE',
-    meta: '전 6화 완결 · 유튜브 《나잇릴 (NightReel)》',
-    url: null,
-    image: 'assets/dangeum.webp',
-    imageAlt: '《단금》 제6화 최종화 썸네일',
-    featured: true,
-    tags: ['사극', 'AI 드라마', '6부작', '유튜브'],
-    summary: '“쇠를 달구어 두드려 단련한다.” 조선시대 대장간을 무대로 스스로의 운명을 벼려내는 최조이의 6부작 사극.',
-    details: [
-      '원작 《콩쥐팥쥐》를 대장간과 조선시대 엔지니어의 시선으로 각색한 AI 제작 사극 드라마.',
-      '주인공 최조이, 팥쥐 임지희. 인물 레퍼런스를 고정해 전 화 일관성을 유지.',
-      '전 6화 완결 — 1화 8분, 최종화 〈쇠를 벼리듯, 팔자를 벼리다〉 12분 42초.',
-      '켄 번즈 모션, 명조체 자막, 사극 BGM·효과음 16종, AI 더빙.',
-      '유튜브 채널 《나잇릴 (NightReel)》 연재.'
-    ]
-  },
-  {
     id: 'osaka',
     category: 'film',
     title: '걸어서 오사카 속으로',
@@ -168,25 +147,6 @@ window.BBOJOCK_PROJECTS = [
       '여행 중 촬영한 사진 30장과 영상 3개, 오프닝 영상을 편집.',
       '최종 러닝타임 4분 21초, 1080p.',
       '내레이션·자막·배경음악 포함.'
-    ]
-  },
-  {
-    id: 'namsan',
-    category: 'film',
-    title: '남산',
-    subtitle: '공포 단편 영화',
-    status: 'ARCHIVE',
-    meta: '3분 00초 · 1920×1080 · 24fps',
-    url: null,
-    image: 'assets/namsan.webp',
-    imageAlt: '공포 단편 《남산》 포스터 — 어두운 지하 통로와 세 인물',
-    tags: ['공포', '단편영화', '3분', 'AI 더빙'],
-    summary: '1980년, 이 건물 지하에서 사람들이 사라졌다. 오래된 기록과 야간 촬영을 엮은 3분 공포 단편.',
-    details: [
-      '독재정부 시절 남산 안기부 고문으로 죽은 원혼들과 야간 기록 촬영을 나온 조연출의 이야기.',
-      '러닝타임 3분 00초, 1920×1080, 24fps.',
-      '실시간·더빙·효과음·BGM, 점프스케어 컷 편집.',
-      '엔딩 크레딧: bbojockstudio · 2026.'
     ]
   },
 
