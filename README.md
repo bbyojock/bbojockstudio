@@ -14,7 +14,7 @@
 bbojockstudio-web/
 ├── index.html          # 모든 뷰(홈/소개/게임/영화·영상/앱·서비스/체험하기/로그인 게이트) + 메타·SEO·모달
 ├── styles.css          # 절제된 기업형 디자인 (딥네이비 · 1px 헤어라인 · 모노크롬)
-├── app.js              # 해시 라우터 · 카드/상세 렌더 · 체험하기 포털 · 로컬 계정 인증
+├── app.js              # 해시 라우터 · 카드/상세 렌더 · 체험하기 포털 · Firebase Authentication 인증
 ├── data/
 │   └── projects.js     # 프로젝트 10개 데이터 (카드·상세·링크의 단일 소스)
 ├── assets/             # 최적화된 로고·커버 이미지 (webp/png) · OG 커버 · 파비콘
@@ -51,31 +51,25 @@ python3 -m http.server 8090
 새 프로젝트를 추가하려면 `data/projects.js` 배열에 항목 하나를 추가하면 홈·분야별 페이지·체험하기에 자동으로 반영됩니다.
 `url`은 `https://` 주소가 있을 때만 넣습니다(없으면 `null` → 상세 보기 카드로 표시).
 
-## 로그인 · 체험하기 인증 안내 (중요)
+## 로그인 · 체험하기 인증 (Firebase Authentication)
 
-이 저장소는 정적 사이트이므로 **현재 로그인은 브라우저(localStorage)에만 저장되는 로컬 계정**입니다.
+로그인·회원가입·로그아웃·세션 유지는 **Firebase Authentication(이메일/비밀번호)** 으로 처리합니다.
 
-- 회원가입 시 비밀번호는 Web Crypto **PBKDF2-SHA-256** (랜덤 16바이트 salt, 120,000회)으로 해시해 이 기기에만 저장합니다.
-- 입력한 이메일·비밀번호는 서버로 전송되지 않으며, 계정은 **그 브라우저에만** 존재합니다(다른 기기·브라우저에서는 다시 가입 필요).
-- 세션은 `localStorage`에 저장되고, 로그인 상태일 때만 상단 메뉴에 `체험하기`가 나타납니다. 로그아웃하면 즉시 사라집니다.
-- 이 화면은 "회원 전용 포털"의 동작·UX 데모이며, 서버 측 보안(실제 계정 검증·권한)이 아닙니다. 민감한 유료 콘텐츠 보호용으로 쓰지 마세요.
+| 항목 | 값 |
+| --- | --- |
+| Firebase 프로젝트 | `bbojockstudio` (Spark 무료 요금제) — 다른 프로젝트와 완전히 분리 |
+| 로그인 수단 | Authentication → 이메일/비밀번호 |
+| 웹 앱 | `bbojockstudio-web` (`1:281509007176:web:787d97aaec787133946d7d`) |
+| SDK | Firebase JS SDK v13.5.0 모듈식 ESM — `https://www.gstatic.com/firebasejs/13.5.0/` 에서 동적 import (빌드 도구 불필요) |
+| 승인된 도메인 | `localhost` · `bbojockstudio.firebaseapp.com` · `bbojockstudio.web.app` · `bbojockstudio.pages.dev` |
 
-### 실제 인증 서버로 업그레이드
-
-`app.js` 상단의 `AUTH_ENDPOINT`를 서버 주소로 바꾸면 됩니다(예: Cloudflare Workers + D1, Firebase Auth).
-
-```js
-var AUTH_ENDPOINT = null; // → 'https://auth.example.workers.dev' 등
-```
-
-서버가 아래 계약대로 응답하면 로그인·회원가입·로그아웃·세션 복원이 그대로 연동됩니다.
-
-- `POST {AUTH_ENDPOINT}/signup` — body `{email, password, name}` → `200 {user:{email, name}}`
-- `POST {AUTH_ENDPOINT}/login` — body `{email, password}` → `200 {user:{email, name}}`
-- `POST {AUTH_ENDPOINT}/logout` → `200 {}`
-- `GET {AUTH_ENDPOINT}/me` — 세션 쿠키 기준 → `200 {user:{email, name}}`
-
-비밀번호 해시·세션 발급·rate limit·이메일 인증은 서버(Workers/D1 등)에서 처리하고, 비밀 키는 Cloudflare 시크릿으로만 보관하세요.
+- `app.js` 상단의 `FIREBASE_CONFIG`가 위 웹 앱의 공개 구성입니다. **Firebase 웹 `apiKey`는 앱을 식별하는 공개 값**이며 비밀 키가 아닙니다. 실제 보안은 Firebase Authentication(이메일/비밀번호 검증·ID 토큰 서명)과 **승인된 도메인** 설정이 담당합니다. 서비스 계정 키 같은 비밀 값은 코드에 넣지 않습니다.
+- 회원가입은 `createUserWithEmailAndPassword` + `updateProfile(displayName)`, 로그인은 `signInWithEmailAndPassword`, 로그아웃은 `signOut`으로 처리합니다.
+- `onAuthStateChanged`가 로그인 상태를 감지해 상단 메뉴의 `체험하기`, 계정 배지/로그아웃 버튼, `#/experience` 게이트를 즉시 바꿉니다. 로그인 상태는 브라우저(localStorage 지속성)에 유지되어 새로고침·재방문 후에도 이어집니다.
+- 오류는 한국어로 안내합니다 — `auth/email-already-in-use`, `auth/invalid-credential`, `auth/weak-password`, `auth/invalid-email`, `auth/too-many-requests`, `auth/network-request-failed` 등.
+- 다른 도메인을 추가로 붙일 때는 Firebase Console → Authentication → 설정 → **승인된 도메인**에 그 도메인을 추가하세요.
+- 이전 버전의 로컬 데모 계정(`localStorage`의 `bbojockstudio.users.v1` · `bbojockstudio.session.v1`)은 첫 실행 때 자동으로 정리됩니다.
+- 현재 Firestore 등 데이터베이스는 사용하지 않습니다(인증만 사용). 나중에 프로필 저장이 필요하면 Firebase 프로젝트 `bbojockstudio`에 별도로 추가합니다.
 
 ## 배포 (Cloudflare Pages)
 

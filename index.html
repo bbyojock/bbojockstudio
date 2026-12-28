@@ -556,9 +556,9 @@
       </form>
 
       <p class="auth-note">
-        이 사이트의 계정은 <strong>현재 브라우저에만 저장되는 로컬 계정</strong>입니다.
-        입력한 이메일과 비밀번호는 서버로 전송되지 않으며, 비밀번호는 이 기기에서 PBKDF2-SHA-256으로 해시되어 보관됩니다.
-        실제 인증 서버(Cloudflare Workers·D1 등)로 전환할 수 있는 설정 지점이 <code>app.js</code>에 준비되어 있습니다.
+        로그인·회원가입은 <strong>Firebase Authentication</strong>(이메일·비밀번호)으로 처리됩니다.
+        계정 정보와 비밀번호는 Firebase가 안전하게 관리하며, 비밀번호를 bbojockstudio가 보거나 따로 저장하지 않습니다.
+        로그인 상태는 이 브라우저에 유지되어 다음 방문 때 자동으로 이어집니다.
       </p>
     </div>
   </div>
@@ -581,6 +581,6 @@
   </noscript>
 
   <script src="data/projects.js" defer></script>
-  <script src="app.js" defer></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

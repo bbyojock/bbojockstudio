@@ -1,25 +1,33 @@
 /* ==========================================================================
    bbojockstudio — app.js
-   라우터 · 프로젝트 카드/상세 · 체험하기 포털 · 로컬 계정 인증
+   라우터 · 프로젝트 카드/상세 · 체험하기 포털 · Firebase Authentication 인증
    ========================================================================== */
 (function () {
   'use strict';
 
   /* ─────────────────────────────────────────────────────────────────────
-     인증 설정
-     AUTH_ENDPOINT가 null이면 이 브라우저(localStorage)에만 저장되는 로컬 계정으로 동작합니다.
-     실제 인증 서버(Cloudflare Workers + D1, Firebase Auth 등)로 옮길 때는 엔드포인트 주소를 넣고
-     서버에서 아래 계약대로 응답하면 됩니다.
-       POST {AUTH_ENDPOINT}/signup  body {email, password, name} → 200 {user:{email, name}}
-       POST {AUTH_ENDPOINT}/login   body {email, password}       → 200 {user:{email, name}}
-       POST {AUTH_ENDPOINT}/logout                               → 200 {}
-       GET  {AUTH_ENDPOINT}/me      (세션 쿠키)                    → 200 {user:{email, name}}
-     ───────────────────────────────────────────────────────────────────── */
-  var AUTH_ENDPOINT = null;
+     Firebase Authentication 설정 (공개 웹 앱 구성)
+     - Firebase 프로젝트: bbojockstudio (Spark 요금제) — EDURIX·SCHUB 프로젝트와 완전히 분리
+     - 로그인 수단: Authentication → 이메일/비밀번호
+     - 승인된 도메인: localhost · bbojockstudio.firebaseapp.com · bbojockstudio.web.app ·
+                      bbojockstudio.pages.dev
+     - SDK: Firebase JS SDK v13.5.0 모듈식 ESM (gstatic CDN에서 동적 import, 빌드 도구 불필요)
 
-  var STORE_USERS = 'bbojockstudio.users.v1';
-  var STORE_SESSION = 'bbojockstudio.session.v1';
-  var HASH_ITERATIONS = 120000;
+     참고: Firebase 웹 앱의 apiKey는 앱을 식별하는 공개 값입니다(비밀 키가 아님).
+     실제 보안은 Firebase Authentication(이메일/비밀번호 검증, ID 토큰 서명)과
+     승인된 도메인 설정이 담당합니다. 서비스 계정 키 같은 비밀 값은 절대 넣지 않습니다.
+     ───────────────────────────────────────────────────────────────────── */
+  var FIREBASE_SDK_BASE = 'https://www.gstatic.com/firebasejs/13.5.0/';
+  var FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyBAkcYd2SaybZRUPOjPDwzNPCx-fkISIss',
+    authDomain: 'bbojockstudio.firebaseapp.com',
+    projectId: 'bbojockstudio',
+    storageBucket: 'bbojockstudio.firebasestorage.app',
+    messagingSenderId: '281509007176',
+    appId: '1:281509007176:web:787d97aaec787133946d7d'
+  };
+  // 이전 로컬 데모 인증(localStorage)이 남긴 값 — 더 이상 쓰지 않아 첫 실행 때 정리
+  var LEGACY_STORAGE_KEYS = ['bbojockstudio.users.v1', 'bbojockstudio.session.v1'];
 
   var CATEGORY = {
     game: { label: '게임', en: 'GAMES' },
@@ -90,6 +98,7 @@
 
   /* ── 상태 ─────────────────────────────────────────────────────────── */
   var auth = { user: null };
+  var fb = null;            // Firebase Auth 인스턴스 + SDK 함수 모음 (SDK 로드 후 채워짐)
   var portalFilter = 'all';
   var portalQuery = '';
   var currentRoute = 'home';
@@ -100,100 +109,87 @@
   var els = {};
 
   /* ══════════════════════════════════════════════════════════════════
-     인증 — 브라우저 로컬 계정 (PBKDF2-SHA-256 salted hash)
+     인증 — Firebase Authentication (이메일/비밀번호)
      ══════════════════════════════════════════════════════════════════ */
-  function readUsers() {
-    try { return JSON.parse(localStorage.getItem(STORE_USERS) || '{}') || {}; }
-    catch (e) { return {}; }
-  }
-  function writeUsers(users) {
-    localStorage.setItem(STORE_USERS, JSON.stringify(users));
-  }
-  function readSession() {
-    try { return JSON.parse(localStorage.getItem(STORE_SESSION) || 'null'); }
-    catch (e) { return null; }
-  }
-  function writeSession(session) {
+  function clearLegacyLocalAccounts() {
     try {
-      if (session) localStorage.setItem(STORE_SESSION, JSON.stringify(session));
-      else localStorage.removeItem(STORE_SESSION);
-    } catch (e) { /* 저장 공간을 쓸 수 없으면 세션만 유지 */ }
+      LEGACY_STORAGE_KEYS.forEach(function (key) { localStorage.removeItem(key); });
+    } catch (e) { /* 저장소를 쓸 수 없으면 무시 */ }
   }
-  function hasSubtleCrypto() {
-    return !!(window.crypto && window.crypto.subtle && window.crypto.getRandomValues);
+
+  async function loadFirebase() {
+    var mods = await Promise.all([
+      import(FIREBASE_SDK_BASE + 'firebase-app.js'),
+      import(FIREBASE_SDK_BASE + 'firebase-auth.js')
+    ]);
+    var appMod = mods[0];
+    var authMod = mods[1];
+    var app = appMod.initializeApp(FIREBASE_CONFIG);
+    var authInstance = authMod.getAuth(app);
+    // 세션 유지: 로그인 상태를 이 브라우저(localStorage)에 보존합니다(기본값과 같지만 명시).
+    try { await authMod.setPersistence(authInstance, authMod.browserLocalPersistence); } catch (e) { /* 기본값 유지 */ }
+    return { app: app, auth: authInstance, api: authMod };
   }
-  function bytesToHex(buffer) {
-    var bytes = new Uint8Array(buffer);
-    var out = '';
-    for (var i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, '0');
-    return out;
-  }
-  function randomSaltHex() {
-    var salt = new Uint8Array(16);
-    window.crypto.getRandomValues(salt);
-    return bytesToHex(salt);
-  }
-  async function hashPassword(password, saltHex) {
-    if (!hasSubtleCrypto()) {
-      throw new Error('이 브라우저에서는 보안 해시(Web Crypto)를 사용할 수 없습니다. HTTPS 또는 localhost에서 열어 주세요.');
-    }
-    var enc = new TextEncoder();
-    var salt = new Uint8Array(saltHex.match(/.{2}/g).map(function (h) { return parseInt(h, 16); }));
-    var key = await window.crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
-    var bits = await window.crypto.subtle.deriveBits(
-      { name: 'PBKDF2', salt: salt, iterations: HASH_ITERATIONS, hash: 'SHA-256' },
-      key,
-      256
-    );
-    return 'pbkdf2-sha256$' + HASH_ITERATIONS + '$' + bytesToHex(bits);
-  }
-  async function apiAuth(path, body) {
-    var res = await fetch(AUTH_ENDPOINT + path, {
-      method: body === undefined ? 'GET' : 'POST',
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: body === undefined ? undefined : JSON.stringify(body)
-    });
-    var data = null;
-    try { data = await res.json(); } catch (e) { data = null; }
-    if (!res.ok) throw new Error((data && data.message) || '인증 서버 요청에 실패했습니다.');
-    return data || {};
-  }
-  async function signUp(email, password, name) {
-    if (AUTH_ENDPOINT) {
-      var out = await apiAuth('/signup', { email: email, password: password, name: name });
-      return out.user || { email: email, name: name || email.split('@')[0] };
-    }
-    var users = readUsers();
-    if (users[email]) throw new Error('이미 가입된 이메일입니다. 로그인 탭에서 로그인해 주세요.');
-    var salt = randomSaltHex();
-    var hash = await hashPassword(password, salt);
-    users[email] = {
+
+  function userFromFirebase(fbUser) {
+    if (!fbUser) return null;
+    var email = fbUser.email || '';
+    return {
+      uid: fbUser.uid || '',
       email: email,
-      name: name || email.split('@')[0],
-      salt: salt,
-      hash: hash,
-      createdAt: new Date().toISOString()
+      name: fbUser.displayName || (email ? email.split('@')[0] : '회원')
     };
-    writeUsers(users);
-    return users[email];
+  }
+
+  var AUTH_ERROR_MESSAGES = {
+    'auth/email-already-in-use': '이미 가입된 이메일입니다. 로그인 탭에서 로그인해 주세요.',
+    'auth/invalid-credential': '이메일 또는 비밀번호가 올바르지 않습니다. 다시 확인해 주세요.',
+    'auth/wrong-password': '비밀번호가 올바르지 않습니다. 다시 확인해 주세요.',
+    'auth/user-not-found': '가입된 계정을 찾을 수 없습니다. 회원가입을 먼저 해 주세요.',
+    'auth/weak-password': '비밀번호가 너무 약합니다. 8자 이상, 영문과 숫자를 포함해 주세요.',
+    'auth/invalid-email': '올바른 이메일 주소를 입력해 주세요.',
+    'auth/too-many-requests': '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+    'auth/network-request-failed': '네트워크 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+    'auth/user-disabled': '이 계정은 사용 중지되었습니다. 운영자에게 문의해 주세요.',
+    'auth/operation-not-allowed': '이메일/비밀번호 로그인이 사용 설정되어 있지 않습니다.',
+    'auth/unauthorized-domain': '이 도메인은 Firebase 승인된 도메인에 등록되어 있지 않습니다.',
+    'auth/missing-password': '비밀번호를 입력해 주세요.',
+    'auth/internal-error': '인증 서버에서 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'
+  };
+  function authErrorMessage(err) {
+    var code = err && err.code ? String(err.code) : '';
+    return AUTH_ERROR_MESSAGES[code] || '요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+  }
+  function firebaseUnavailableError() {
+    var err = new Error('로그인 서버(Firebase)를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    err.code = 'app/firebase-unavailable';
+    return err;
+  }
+
+  async function signUp(email, password, name) {
+    if (!fb) throw firebaseUnavailableError();
+    var credential = await fb.api.createUserWithEmailAndPassword(fb.auth, email, password);
+    var display = name || email.split('@')[0];
+    try {
+      await fb.api.updateProfile(credential.user, { displayName: display });
+    } catch (e) { /* 표시 이름 저장에 실패해도 가입은 유지 */ }
+    return credential.user;
   }
   async function signIn(email, password) {
-    if (AUTH_ENDPOINT) {
-      var out = await apiAuth('/login', { email: email, password: password });
-      return out.user || { email: email };
-    }
-    var users = readUsers();
-    var user = users[email];
-    if (!user) throw new Error('가입된 계정을 찾을 수 없습니다. 회원가입을 먼저 해 주세요.');
-    var hash = await hashPassword(password, user.salt);
-    if (hash !== user.hash) throw new Error('비밀번호가 일치하지 않습니다.');
-    return user;
+    if (!fb) throw firebaseUnavailableError();
+    var credential = await fb.api.signInWithEmailAndPassword(fb.auth, email, password);
+    return credential.user;
   }
-  async function signOut() {
-    if (AUTH_ENDPOINT) { try { await apiAuth('/logout', {}); } catch (e) { /* 무시 */ } }
-    writeSession(null);
-    auth.user = null;
+  async function signOutUser() {
+    if (!fb) return;
+    try { await fb.api.signOut(fb.auth); } catch (e) { /* 무시 */ }
+  }
+
+  /* onAuthStateChanged — 로그인/로그아웃/새로고침 때 메뉴·배지·체험하기 게이트를 갱신 */
+  function applyAuthState(fbUser) {
+    auth.user = userFromFirebase(fbUser);
+    updateAuthUI();
+    handleRoute();
   }
 
   /* ── 로그인 상태를 화면 전체에 반영 ──────────────────────────────── */
@@ -529,9 +525,8 @@
     els.authSubmit.textContent = '처리 중…';
 
     try {
-      var user = isSignup ? await signUp(email, password, name) : await signIn(email, password);
-      auth.user = { email: user.email || email, name: user.name || name || email.split('@')[0] };
-      if (!AUTH_ENDPOINT) writeSession({ email: auth.user.email, at: Date.now() });
+      var fbUser = isSignup ? await signUp(email, password, name) : await signIn(email, password);
+      auth.user = userFromFirebase(fbUser) || { email: email, name: name || email.split('@')[0] };
 
       els.authForm.reset();
       closeAuthModal();
@@ -542,17 +537,14 @@
       if (location.hash !== '#/experience') location.hash = '#/experience';
       else handleRoute();
     } catch (err) {
-      setAuthError(err && err.message ? err.message : '요청을 처리하지 못했습니다. 다시 시도해 주세요.');
+      setAuthError(authErrorMessage(err));
     } finally {
       els.authSubmit.disabled = false;
       els.authSubmit.textContent = originalLabel;
     }
   }
   async function handleLogout() {
-    await signOut();
-    updateAuthUI();
-    renderHomeFeatured();
-    renderCategoryGrids();
+    await signOutUser();
     closeDetail();
     showToast('로그아웃되었습니다.');
     if (currentRoute === 'experience') {
@@ -738,25 +730,10 @@
       toast: document.getElementById('toast')
     };
 
-    // 세션 복원 (로컬 모드)
-    if (!AUTH_ENDPOINT) {
-      var session = readSession();
-      if (session && session.email) {
-        var users = readUsers();
-        if (users[session.email]) {
-          auth.user = { email: users[session.email].email, name: users[session.email].name };
-        } else {
-          writeSession(null);
-        }
-      }
-    } else {
-      try {
-        var me = await apiAuth('/me');
-        if (me && me.user) auth.user = { email: me.user.email, name: me.user.name };
-      } catch (e) { auth.user = null; }
-    }
+    // 이전 로컬 데모 인증이 남긴 값 정리
+    clearLegacyLocalAccounts();
 
-    // 렌더
+    // 렌더 (Firebase 인증 상태를 받기 전에는 로그아웃 상태로 표시)
     setTabCounts();
     renderHomeFeatured();
     renderCategoryGrids();
@@ -789,6 +766,17 @@
         if (e.target === modal) closeModal(modal);
       });
     });
+
+    // Firebase Authentication 초기화 + 인증 상태 구독 (저장된 세션 복원 포함)
+    try {
+      fb = await loadFirebase();
+      fb.api.onAuthStateChanged(fb.auth, function (fbUser) {
+        applyAuthState(fbUser);
+      });
+    } catch (e) {
+      // SDK를 불러오지 못해도 공개 페이지는 그대로 동작하고, 로그인 시도 때 안내 문구를 보여 줍니다.
+      fb = null;
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
