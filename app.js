@@ -345,8 +345,25 @@
       nextHidden[id] = true;
     }
 
-    var payload = { hidden: nextHidden, autoHidden: nextAuto };
-    if (makePublic && Object.prototype.hasOwnProperty.call(prevHealth, id)) payload.health = nextHealth;
+    // Firestore의 setDoc(merge)는 중첩 map을 "깊은 병합"하므로 map 안의 키를 지울 수 없습니다.
+    // 그래서 바뀐 키만 점 표기 경로(hidden.<id>)로 updateDoc + deleteField() 해서 정확히 저장합니다.
+    var fsApi = fb.fsApi;
+    var update = {};
+    Object.keys(nextHidden).forEach(function (k) {
+      if (prevHidden[k] !== nextHidden[k]) update['hidden.' + k] = nextHidden[k];
+    });
+    Object.keys(prevHidden).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(nextHidden, k)) update['hidden.' + k] = fsApi.deleteField();
+    });
+    Object.keys(nextAuto).forEach(function (k) {
+      if (prevAuto[k] !== nextAuto[k]) update['autoHidden.' + k] = nextAuto[k];
+    });
+    Object.keys(prevAuto).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(nextAuto, k)) update['autoHidden.' + k] = fsApi.deleteField();
+    });
+    Object.keys(prevHealth).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(nextHealth, k)) update['health.' + k] = fsApi.deleteField();
+    });
 
     // 낙관적 반영
     pendingVisibility[id] = true;
@@ -356,11 +373,19 @@
     renderAll();
 
     try {
-      await fb.fsApi.setDoc(
-        fb.fsApi.doc(fb.db, VISIBILITY_COLLECTION, VISIBILITY_DOC),
-        payload,
-        { merge: true }
-      );
+      var ref = fb.fsApi.doc(fb.db, VISIBILITY_COLLECTION, VISIBILITY_DOC);
+      if (Object.keys(update).length) {
+        try {
+          await fb.fsApi.updateDoc(ref, update);
+        } catch (updErr) {
+          // 문서가 아직 없으면 전체 상태로 새로 만듭니다.
+          if (updErr && updErr.code === 'not-found') {
+            await fb.fsApi.setDoc(ref, { hidden: nextHidden, autoHidden: nextAuto, health: nextHealth });
+          } else {
+            throw updErr;
+          }
+        }
+      }
       delete pendingVisibility[id];
       showToast(p.title + (makePublic ? ' 공개를 켰습니다.' : ' 공개를 숨겼습니다.'));
       renderAll();
