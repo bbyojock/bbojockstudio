@@ -1,0 +1,7 @@
+# bbojockstudio — robots.txt
+# 모든 검색엔진 크롤러 허용 (Googlebot, Naver Yeti 포함)
+User-agent: *
+Allow: /
+
+# 사이트 주소가 바뀌면 아래 Sitemap 주소도 함께 바꿉니다.
+Sitemap: https://bbojockstudio.pages.dev/sitemap.xml

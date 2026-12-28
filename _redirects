@@ -1,0 +1,10 @@
+# bbojockstudio — Cloudflare Pages _redirects
+# 이 사이트는 해시 라우팅(#/, #/about, #/experience …)을 사용하므로
+# 별도의 SPA 리다이렉트 규칙이 필요 없습니다.
+# 나중에 경로 기반 라우팅으로 바꿀 때만 아래 주석을 해제하세요.
+#
+# /about      /index.html 200
+# /games      /index.html 200
+# /films      /index.html 200
+# /apps       /index.html 200
+# /experience /index.html 200
