@@ -54,28 +54,28 @@
   };
   var ROUTE_META = {
     home: {
-      title: 'bbojockstudio — 게임·영화·영상·웹 서비스 제작 스튜디오',
-      desc: 'bbojockstudio는 게임, 영화·영상, 웹 서비스를 직접 기획·제작·출시하는 독립 제작 스튜디오입니다. ELDORIA, GOAT RAMPAGE, RIDGELINE, Castle Defense, EDURIX, SCHUB 등 직접 만든 프로젝트를 소개합니다.'
+      title: 'bbojockstudio (뾰족스튜디오) — 게임·영화·영상·웹 서비스 제작 스튜디오',
+      desc: '뾰족스튜디오(bbojockstudio) — 게임, 영화·영상, 웹 서비스를 직접 기획·제작·출시하는 독립 스튜디오입니다.'
     },
     about: {
-      title: '소개 | bbojockstudio',
-      desc: 'bbojockstudio는 게임, 영상, 웹 서비스를 기획·제작·운영하는 독립 스튜디오입니다. 만드는 것과 일하는 방식을 소개합니다.'
+      title: '소개 | bbojockstudio (뾰족스튜디오)',
+      desc: '뾰족스튜디오(bbojockstudio)는 게임, 영상, 웹 서비스를 기획·제작·운영하는 독립 스튜디오입니다.'
     },
     games: {
-      title: '게임 | bbojockstudio',
-      desc: 'bbojockstudio의 게임 — ELDORIA, GOAT RAMPAGE, RIDGELINE, Castle Defense, WildRPG, 진즈키우기. 브라우저에서 바로 실행되는 게임을 만듭니다.'
+      title: '게임 | bbojockstudio (뾰족스튜디오)',
+      desc: '뾰족스튜디오의 게임 — ELDORIA, GOAT RAMPAGE, RIDGELINE, Castle Defense, WildRPG, 진즈키우기.'
     },
     films: {
-      title: '영화·영상 | bbojockstudio',
-      desc: 'bbojockstudio의 영화·영상 — 여행 다큐멘터리 걸어서 오사카 속으로.'
+      title: '영화·영상 | bbojockstudio (뾰족스튜디오)',
+      desc: '뾰족스튜디오의 영화·영상 — 여행 다큐멘터리 걸어서 오사카 속으로.'
     },
     apps: {
-      title: '앱·서비스 | bbojockstudio',
-      desc: 'bbojockstudio의 앱·서비스 — 교사용 학급 관리 EDURIX, 학생회 AI 워크스페이스 SCHUB, 비행 경로 기록 Flight Log.'
+      title: '앱·서비스 | bbojockstudio (뾰족스튜디오)',
+      desc: '뾰족스튜디오의 앱·서비스 — 교사용 출결 EDURIX, 학생회 AI 워크스페이스 SCHUB, Flight Log.'
     },
     experience: {
-      title: '체험하기 | bbojockstudio',
-      desc: 'bbojockstudio의 모든 프로젝트를 한곳에서 실행하고 확인하는 체험 포털.'
+      title: '체험하기 | bbojockstudio (뾰족스튜디오)',
+      desc: '뾰족스튜디오의 모든 프로젝트를 한곳에서 실행하고 확인하는 체험 포털.'
     }
   };
 
