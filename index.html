@@ -36,8 +36,9 @@
   <!-- Naver Search Advisor 소유 확인 -->
   <meta name="naver-site-verification" content="625224f8f4f4261e4962823a954b97a79a5f8779" />
 
-  <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="256x256">
+  <link rel="apple-touch-icon" href="/assets/favicon.png">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="styles.css">
@@ -45,14 +46,24 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "bbojockstudio",
-    "alternateName": ["BBOJOCKSTUDIO", "뾰족스튜디오"],
-    "url": "https://bbojockstudio.pages.dev/",
-    "logo": "https://bbojockstudio.pages.dev/assets/brand-lockup-dark.png",
-    "image": "https://bbojockstudio.pages.dev/assets/og-cover.png",
-    "description": "뾰족스튜디오(bbojockstudio) — 게임, 영화·영상, 웹 서비스를 직접 기획·제작·출시하는 독립 스튜디오입니다.",
-    "sameAs": ["https://github.com/bbyojock"]
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "bbojockstudio",
+        "alternateName": ["BBOJOCKSTUDIO", "뾰족스튜디오"],
+        "url": "https://bbojockstudio.pages.dev/"
+      },
+      {
+        "@type": "Organization",
+        "name": "bbojockstudio",
+        "alternateName": ["BBOJOCKSTUDIO", "뾰족스튜디오"],
+        "url": "https://bbojockstudio.pages.dev/",
+        "logo": "https://bbojockstudio.pages.dev/assets/brand-lockup-dark.png",
+        "image": "https://bbojockstudio.pages.dev/assets/og-cover.png",
+        "description": "뾰족스튜디오(bbojockstudio) — 게임, 영화·영상, 웹 서비스를 직접 기획·제작·출시하는 독립 제작 스튜디오",
+        "sameAs": ["https://github.com/bbyojock"]
+      }
+    ]
   }
   </script>
 </head>
