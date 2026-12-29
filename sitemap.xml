@@ -1,13 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  bbojockstudio sitemap.xml
-  이 사이트는 해시 라우팅(#/about, #/games …)을 쓰는 단일 index.html 구조입니다.
-  사이트 주소(도메인)가 바뀌면 아래 loc의 도메인을 실제 주소로 바꿔 주세요.
--->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://bbojockstudio.pages.dev/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
