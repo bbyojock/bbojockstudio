@@ -76,10 +76,6 @@
     experience: {
       title: '체험하기 | bbojockstudio',
       desc: 'bbojockstudio의 모든 프로젝트를 한곳에서 실행하고 확인하는 체험 포털.'
-    },
-    'login-gate': {
-      title: '체험하기 | bbojockstudio',
-      desc: '로그인 후 체험하기에서 bbojockstudio의 라이브 프로젝트를 바로 실행할 수 있습니다.'
     }
   };
 
@@ -122,11 +118,14 @@
   var visibility = {
     hidden: {},       // 관리자가 직접 숨긴 프로젝트
     autoHidden: {},   // 하루 1회 URL 점검에서 자동으로 숨긴 프로젝트
+    requireLogin: {}, // 로그인해야만 실행할 수 있는 프로젝트 (관리자 토글, 기본 없음)
     health: {},       // 프로젝트별 마지막 URL 점검 결과
     loaded: false,
     error: null
   };
-  var pendingVisibility = {};   // 저장 중인 프로젝트 id
+  var pendingVisibility = {};       // 저장 중인 프로젝트 id (공개 상태)
+  var pendingRequireLogin = {};     // 저장 중인 프로젝트 id (로그인 필수)
+  var pendingLoginProjectId = null; // 로그인 화면으로 안내되기 전에 열려던 프로젝트 id
 
   var els = {};
 
@@ -139,6 +138,9 @@
   function isHiddenManually(id) { return visibility.hidden[id] === true; }
   function isAutoHidden(id) { return visibility.autoHidden[id] === true; }
   function isProjectHidden(id) { return isHiddenManually(id) || isAutoHidden(id); }
+  function isLoginRequired(id) { return visibility.requireLogin[id] === true; }
+  // 실행 링크가 있는 프로젝트가 '로그인 필수'로 켜져 있고 지금 비로그인일 때만 막습니다.
+  function isLoginBlocked(p) { return !!p && !!safeUrl(p.url) && isLoginRequired(p.id) && !auth.user; }
   function isIssue(id) {
     var h = visibility.health[id];
     return isAutoHidden(id) || !!(h && typeof h === 'object' && h.ok === false);
@@ -188,6 +190,7 @@
         try { data = (snap && snap.exists && snap.exists()) ? (snap.data() || {}) : {}; } catch (e) { data = {}; }
         visibility.hidden = (data.hidden && typeof data.hidden === 'object') ? data.hidden : {};
         visibility.autoHidden = (data.autoHidden && typeof data.autoHidden === 'object') ? data.autoHidden : {};
+        visibility.requireLogin = (data.requireLogin && typeof data.requireLogin === 'object') ? data.requireLogin : {};
         visibility.health = (data.health && typeof data.health === 'object') ? data.health : {};
         visibility.loaded = true;
         visibility.error = null;
@@ -269,10 +272,40 @@
     if (!user) return '';
     return user.name || (user.email ? user.email.split('@')[0] : '회원');
   }
+  function updatePortalAccount() {
+    var loggedIn = !!auth.user;
+    if (els.portalAccountLabel) els.portalAccountLabel.textContent = loggedIn ? 'SIGNED IN' : 'GUEST';
+    if (els.portalAccountName) els.portalAccountName.textContent = loggedIn ? displayName(auth.user) : '게스트';
+    if (els.portalAccountEmail) els.portalAccountEmail.textContent = loggedIn ? (auth.user.email || '') : '로그인 없이 이용 중';
+    if (els.portalAdminBadge) els.portalAdminBadge.hidden = !isAdmin();
+  }
+
+  // 푸터의 외부 프로젝트 링크 — 로그인 필수 + 비로그인이면 직접 외부 주소 대신 로그인 화면으로 안내
+  function updateFooterProjectLinks() {
+    $$('[data-footer-project]').forEach(function (a) {
+      var id = a.getAttribute('data-footer-project');
+      var p = getProject(id);
+      var url = p ? safeUrl(p.url) : null;
+      if (!url) return;
+      if (isLoginBlocked(p)) {
+        a.setAttribute('href', '#/login');
+        a.setAttribute('data-require-login', id);
+        a.removeAttribute('target');
+        a.removeAttribute('rel');
+      } else {
+        a.setAttribute('href', url);
+        a.removeAttribute('data-require-login');
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+      }
+    });
+  }
+
   function updateAuthUI() {
     var loggedIn = !!auth.user;
 
-    if (els.navExperience) els.navExperience.hidden = !loggedIn;
+    // 체험하기 메뉴는 로그인 여부와 관계없이 항상 노출합니다.
+    if (els.navExperience) els.navExperience.hidden = false;
 
     if (els.headerActions) {
       if (loggedIn) {
@@ -289,30 +322,25 @@
     }
 
     if (els.heroNote) {
-      els.heroNote.innerHTML = loggedIn
-        ? '<strong>체험하기</strong>가 상단 메뉴에 열려 있습니다. 라이브 프로젝트를 바로 실행해 보세요.'
-        : '로그인하면 상단 메뉴에 <strong>체험하기</strong>가 열립니다.';
+      els.heroNote.innerHTML = '상단 메뉴의 <strong>체험하기</strong>에서 모든 프로젝트를 바로 실행할 수 있습니다.';
     }
 
     if (els.ctaActions) {
-      els.ctaActions.innerHTML = loggedIn
-        ? '<a class="btn btn-light" href="#/experience">체험하기 열기</a>'
-        : '<button class="btn btn-light" type="button" data-action="open-login">로그인</button>' +
-          '<button class="btn btn-ghost-light" type="button" data-action="open-signup">회원가입</button>';
+      els.ctaActions.innerHTML =
+        '<a class="btn btn-light" href="#/experience">체험하기 열기</a>' +
+        (loggedIn ? '' : '<button class="btn btn-ghost-light" type="button" data-action="open-login">로그인</button>');
     }
 
-    if (els.portalAccountName) els.portalAccountName.textContent = loggedIn ? displayName(auth.user) : '-';
-    if (els.portalAccountEmail) els.portalAccountEmail.textContent = loggedIn ? (auth.user.email || '') : '-';
-    if (els.portalAdminBadge) els.portalAdminBadge.hidden = !isAdmin();
+    updatePortalAccount();
 
     $$('[data-gate-notice]').forEach(function (box) {
       var btn = $('button[data-action="gate-experience"]', box);
       var sub = $('.gate-notice-sub', box);
-      if (btn) btn.textContent = loggedIn ? '체험하기로 이동' : '체험하기 열기';
-      if (sub) sub.textContent = loggedIn
-        ? '상단 메뉴의 체험하기에서 바로 실행할 수 있습니다.'
-        : '로그인하면 상단 메뉴에 체험하기가 열립니다.';
+      if (btn) btn.textContent = '체험하기로 이동';
+      if (sub) sub.textContent = '상단 메뉴의 체험하기에서 바로 실행할 수 있습니다.';
     });
+
+    updateFooterProjectLinks();
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -380,7 +408,7 @@
         } catch (updErr) {
           // 문서가 아직 없으면 전체 상태로 새로 만듭니다.
           if (updErr && updErr.code === 'not-found') {
-            await fb.fsApi.setDoc(ref, { hidden: nextHidden, autoHidden: nextAuto, health: nextHealth });
+            await fb.fsApi.setDoc(ref, { hidden: nextHidden, autoHidden: nextAuto, health: nextHealth, requireLogin: cloneMap(visibility.requireLogin) });
           } else {
             throw updErr;
           }
@@ -397,6 +425,69 @@
       visibility.health = prevHealth;
       renderAll();
       showToast('공개 상태 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+    }
+  }
+
+  /* 관리자 전용 — 프로젝트 '로그인 필수 ON/OFF' 저장
+     config/visibility의 requireLogin.[id] 맵 키를 켜고 끕니다.
+     끌 때는 map 키를 정확히 지우기 위해 updateDoc + deleteField()(점 표기 경로)를 씁니다. */
+  async function setProjectRequireLogin(id, makeRequired) {
+    if (!isAdmin()) return;
+    var p = getProject(id);
+    if (!p) return;
+    if (pendingRequireLogin[id]) return;
+    if (!fb || !fb.fsApi || !fb.db) {
+      showToast('공개 상태 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+
+    var prev = cloneMap(visibility.requireLogin);
+    var next = cloneMap(visibility.requireLogin);
+    if (makeRequired) next[id] = true;
+    else delete next[id];
+
+    var fsApi = fb.fsApi;
+    var update = {};
+    Object.keys(next).forEach(function (k) {
+      if (prev[k] !== next[k]) update['requireLogin.' + k] = next[k];
+    });
+    Object.keys(prev).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(next, k)) update['requireLogin.' + k] = fsApi.deleteField();
+    });
+
+    // 낙관적 반영
+    pendingRequireLogin[id] = true;
+    visibility.requireLogin = next;
+    renderAll();
+
+    try {
+      var ref = fb.fsApi.doc(fb.db, VISIBILITY_COLLECTION, VISIBILITY_DOC);
+      if (Object.keys(update).length) {
+        try {
+          await fb.fsApi.updateDoc(ref, update);
+        } catch (updErr) {
+          // 문서가 아직 없으면 지금 상태로 새로 만듭니다.
+          if (updErr && updErr.code === 'not-found') {
+            await fb.fsApi.setDoc(ref, {
+              hidden: cloneMap(visibility.hidden),
+              autoHidden: cloneMap(visibility.autoHidden),
+              health: cloneMap(visibility.health),
+              requireLogin: next
+            });
+          } else {
+            throw updErr;
+          }
+        }
+      }
+      delete pendingRequireLogin[id];
+      showToast(p.title + (makeRequired ? ' 로그인 필수를 켰습니다.' : ' 로그인 필수를 해제했습니다.'));
+      renderAll();
+    } catch (err) {
+      // 실패 시 되돌림
+      delete pendingRequireLogin[id];
+      visibility.requireLogin = prev;
+      renderAll();
+      showToast('로그인 필수 설정 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.');
     }
   }
 
@@ -460,6 +551,20 @@
       '</button>';
   }
 
+  /* 관리자 전용 — 카드 안 로그인 필수 ON / OFF 토글 */
+  function requireToggleHTML(p) {
+    var required = isLoginRequired(p.id);
+    var pending = !!pendingRequireLogin[p.id];
+    return '<button class="vis-toggle require-toggle' + (required ? '' : ' is-off') + '" type="button" role="switch"' +
+      ' aria-checked="' + (required ? 'true' : 'false') + '"' +
+      ' data-require-toggle="' + esc(p.id) + '"' +
+      ' aria-label="' + esc(p.title) + ' 로그인 필수 전환 (현재 ' + (required ? '로그인 필수' : '로그인 불필요') + ')"' +
+      (pending ? ' disabled' : '') + '>' +
+      '<span class="vis-opt vis-on">로그인 필수 ON</span>' +
+      '<span class="vis-opt vis-off">로그인 필수 OFF</span>' +
+      '</button>';
+  }
+
   /* context: 'public' — 공개 페이지 카드 (상세 모달만)
       context: 'portal' — 체험하기 포털 카드 (라이브 프로젝트는 외부 링크) */
   function cardHTML(p, context) {
@@ -468,10 +573,14 @@
     var isPortal = context === 'portal';
     var admin = isAdmin();
     var hidden = admin && isProjectHidden(p.id);
+    var loginBlocked = isLoginBlocked(p);
 
     var mediaTag;
     if (isPortal && url) {
-      mediaTag = '<a class="work-card-media" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(p.title) + ' 새 탭에서 열기">' + mediaHTML(p) + '</a>';
+      var mediaAttrs = loginBlocked
+        ? ' href="#/login" data-require-login="' + esc(p.id) + '" aria-label="' + esc(p.title) + ' — 로그인 후 실행"'
+        : ' href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(p.title) + ' 새 탭에서 열기"';
+      mediaTag = '<a class="work-card-media"' + mediaAttrs + '>' + mediaHTML(p) + '</a>';
     } else {
       mediaTag = '<button class="work-card-media" type="button" data-detail="' + esc(p.id) + '" aria-label="' + esc(p.title) + ' 상세 보기">' + mediaHTML(p) + '</button>';
     }
@@ -479,8 +588,11 @@
     var actions;
     if (isPortal) {
       if (url) {
+        var runLink = loginBlocked
+          ? '<a class="work-card-link is-live" href="#/login" data-require-login="' + esc(p.id) + '">로그인하고 체험하기</a>'
+          : '<a class="work-card-link is-live" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">바로 체험하기 <span aria-hidden="true">↗</span></a>';
         actions =
-          '<a class="work-card-link is-live" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">바로 체험하기 <span aria-hidden="true">↗</span></a>' +
+          runLink +
           '<button class="work-card-link" type="button" data-detail="' + esc(p.id) + '">상세</button>';
       } else {
         actions =
@@ -490,19 +602,23 @@
     } else {
       actions =
         '<button class="work-card-link" type="button" data-detail="' + esc(p.id) + '">상세 보기 <span aria-hidden="true">→</span></button>' +
-        '<span class="work-card-note">' + (url ? 'LIVE · 로그인 후 실행' : esc(STATUS_TEXT[p.status] || p.status)) + '</span>';
+        '<span class="work-card-note">' + (url ? (loginBlocked ? '로그인 후 실행' : 'LIVE · 바로 실행') : esc(STATUS_TEXT[p.status] || p.status)) + '</span>';
     }
 
     var tags = (p.tags || []).slice(0, 4).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
 
-    var metaRight = badgeHTML(p.status);
+    var metaRight = '';
     if (hidden) {
-      metaRight = '<span class="vis-flag">HIDDEN / 숨김</span>' + metaRight;
+      metaRight += '<span class="vis-flag">HIDDEN / 숨김</span>';
     }
+    if (loginBlocked) {
+      metaRight += '<span class="login-flag">로그인 필요</span>';
+    }
+    metaRight += badgeHTML(p.status);
 
     var adminRow = '';
     if (admin) {
-      adminRow = '<div class="work-card-admin">' + visToggleHTML(p) +
+      adminRow = '<div class="work-card-admin">' + visToggleHTML(p) + requireToggleHTML(p) +
         (isAutoHidden(p.id) ? '<span class="vis-flag is-auto">URL 오류 자동 숨김</span>' : '') +
         '</div>';
     }
@@ -536,9 +652,14 @@
     var p = pickHeroProject();
     if (!p) { els.heroFeature.innerHTML = ''; return; }
     var url = safeUrl(p.url);
-    var linkAttrs = url
-      ? ' href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"'
-      : ' href="#/games"';
+    var linkAttrs;
+    if (url && isLoginBlocked(p)) {
+      linkAttrs = ' href="#/login" data-require-login="' + esc(p.id) + '"';
+    } else if (url) {
+      linkAttrs = ' href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"';
+    } else {
+      linkAttrs = ' href="#/games"';
+    }
     var media;
     if (p.image) {
       media = '<img src="' + esc(p.image) + '" alt="' + esc(p.imageAlt || p.title) + '" width="960" height="540">';
@@ -551,6 +672,7 @@
     els.heroFeature.innerHTML =
       '<a class="hero-feature-media"' + linkAttrs + ' aria-label="' + esc(p.title) + ' 프로젝트 보기">' + media + '</a>' +
       '<figcaption>' +
+        (isLoginBlocked(p) ? '<span class="login-flag">로그인 필요</span>' : '') +
         badgeHTML(p.status) +
         '<span class="hero-feature-title">' + esc(p.title) + '</span>' +
         '<span class="hero-feature-meta">' + esc(metaParts.join(' · ')) + '</span>' +
@@ -622,19 +744,31 @@
   /* ── 체험하기 — 관리자 패널 (공개 상태 관리 · 문제 있는 항목) ────── */
   function adminPanelHTML() {
     var hiddenList = PROJECTS.filter(function (p) { return isProjectHidden(p.id); });
+    var requireList = PROJECTS.filter(function (p) { return isLoginRequired(p.id); });
     var issues = PROJECTS.filter(function (p) { return isIssue(p.id); });
     var check = latestCheck();
 
     var chips = PROJECTS.map(function (p) {
       var hidden = isProjectHidden(p.id);
       var pending = !!pendingVisibility[p.id];
-      return '<button class="admin-chip' + (hidden ? ' is-off' : '') + '" type="button"' +
-        ' data-vis-toggle="' + esc(p.id) + '" aria-pressed="' + (hidden ? 'true' : 'false') + '"' +
-        ' title="' + esc(p.title) + ' — ' + (hidden ? '숨김 상태 · 눌러서 공개' : '공개 상태 · 눌러서 숨김') + '"' +
-        (pending ? ' disabled' : '') + '>' +
-        '<span class="admin-chip-name">' + esc(p.title) + '</span>' +
-        '<span class="admin-chip-state">' + (hidden ? '숨김 OFF' : '공개 ON') + '</span>' +
-      '</button>';
+      var required = isLoginRequired(p.id);
+      var reqPending = !!pendingRequireLogin[p.id];
+      return '<div class="admin-quick-item">' +
+        '<button class="admin-chip' + (hidden ? ' is-off' : '') + '" type="button"' +
+          ' data-vis-toggle="' + esc(p.id) + '" aria-pressed="' + (hidden ? 'true' : 'false') + '"' +
+          ' title="' + esc(p.title) + ' — ' + (hidden ? '숨김 상태 · 눌러서 공개' : '공개 상태 · 눌러서 숨김') + '"' +
+          (pending ? ' disabled' : '') + '>' +
+          '<span class="admin-chip-name">' + esc(p.title) + '</span>' +
+          '<span class="admin-chip-state">' + (hidden ? '숨김 OFF' : '공개 ON') + '</span>' +
+        '</button>' +
+        '<button class="admin-req-toggle' + (required ? ' is-on' : '') + '" type="button"' +
+          ' data-require-toggle="' + esc(p.id) + '" aria-pressed="' + (required ? 'true' : 'false') + '"' +
+          ' title="' + esc(p.title) + ' — ' + (required ? '로그인 필수 · 눌러서 해제' : '로그인 불필요 · 눌러서 로그인 필수로 전환') + '"' +
+          (reqPending ? ' disabled' : '') + '>' +
+          '<span class="admin-req-label">로그인 필수</span>' +
+          '<span class="admin-chip-state">' + (required ? 'ON' : 'OFF') + '</span>' +
+        '</button>' +
+      '</div>';
     }).join('');
 
     var issuesBody;
@@ -669,9 +803,9 @@
 
     return '<div class="admin-panel-head">' +
         '<div class="admin-panel-title"><span class="admin-mark">관리자</span><strong>공개 상태 관리</strong></div>' +
-        '<div class="admin-panel-meta">공개 <b>' + (PROJECTS.length - hiddenList.length) + '</b> · 숨김 <b>' + hiddenList.length + '</b>건</div>' +
+        '<div class="admin-panel-meta">공개 <b>' + (PROJECTS.length - hiddenList.length) + '</b> · 숨김 <b>' + hiddenList.length + '</b>건 · 로그인 필수 <b>' + requireList.length + '</b>건</div>' +
       '</div>' +
-      '<div class="admin-quick" role="group" aria-label="프로젝트 공개 상태 빠른 전환">' + chips + '</div>' +
+      '<div class="admin-quick" role="group" aria-label="프로젝트 공개·로그인 필수 상태 빠른 전환">' + chips + '</div>' +
       '<div class="admin-issues">' +
         '<div class="admin-issues-head"><strong>문제 있는 항목</strong><span class="admin-issues-count' + (issues.length ? ' is-warn' : '') + '">' + issues.length + '건</span></div>' +
         issuesBody +
@@ -715,7 +849,7 @@
   function detailHTML(p) {
     var url = safeUrl(p.url);
     var cat = CATEGORY[p.category] || { label: p.category, en: '' };
-    var loggedIn = !!auth.user;
+    var loginBlocked = isLoginBlocked(p);
 
     var cover = p.image
       ? '<div class="detail-cover"><img src="' + esc(p.image) + '" alt="' + esc(p.imageAlt || p.title) + '" width="960" height="540"></div>'
@@ -726,11 +860,11 @@
 
     var actions;
     if (url) {
-      actions = loggedIn
-        ? '<a class="btn btn-dark btn-sm" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">바로 체험하기 <span aria-hidden="true">↗</span></a>' +
-          '<span class="detail-locked-note">새 탭에서 열립니다.</span>'
-        : '<button class="btn btn-dark btn-sm" type="button" data-action="gate-experience">로그인하고 체험하기</button>' +
-          '<span class="detail-locked-note">로그인하면 체험하기에서 새 탭으로 바로 열립니다.</span>';
+      actions = loginBlocked
+        ? '<a class="btn btn-dark btn-sm" href="#/login" data-require-login="' + esc(p.id) + '">로그인하고 실행하기</a>' +
+          '<span class="detail-locked-note">이 프로젝트는 로그인 후 실행할 수 있습니다.</span>'
+        : '<a class="btn btn-dark btn-sm" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">바로 체험하기 <span aria-hidden="true">↗</span></a>' +
+          '<span class="detail-locked-note">새 탭에서 열립니다.</span>';
     } else {
       actions = '<span class="detail-locked-note">' +
         (p.status === 'COMING SOON' ? '공개 전 작품입니다. 출시되면 체험하기에서 바로 열 수 있습니다.'
@@ -741,7 +875,7 @@
 
     return cover +
       '<div class="detail-body">' +
-        '<div class="detail-meta"><span>' + esc(cat.label) + ' · ' + esc(cat.en) + '</span>' + badgeHTML(p.status) + '</div>' +
+        '<div class="detail-meta"><span>' + esc(cat.label) + ' · ' + esc(cat.en) + '</span>' + (loginBlocked ? '<span class="login-flag">로그인 필요</span>' : '') + badgeHTML(p.status) + '</div>' +
         '<h2 id="detailTitle">' + esc(p.title) + '</h2>' +
         '<p class="detail-sub">' + esc(p.subtitle || '') + '</p>' +
         '<p class="detail-summary">' + esc(p.summary || '') + '</p>' +
@@ -778,7 +912,10 @@
       els.detailModal.hidden = true;
       openDetailId = null;
       syncBodyScrollLock();
+      return;
     }
+    // 로그인 상태·로그인 필수 설정이 바뀌면 열려 있는 상세의 버튼도 다시 그립니다.
+    if (els.detailBody) els.detailBody.innerHTML = detailHTML(p);
   }
 
   /* ── 모달 공통 ───────────────────────────────────────────────────── */
@@ -838,8 +975,8 @@
     if (els.authTitle) els.authTitle.textContent = isSignup ? '회원가입' : '로그인';
     if (els.authLead) {
       els.authLead.innerHTML = isSignup
-        ? '계정을 만들면 상단 메뉴에 <strong>체험하기</strong>가 열립니다.'
-        : '로그인하면 상단 메뉴에 <strong>체험하기</strong>가 열립니다.';
+        ? '계정을 만들면 <strong>로그인이 필요한 프로젝트</strong>를 바로 실행할 수 있습니다.'
+        : '로그인하면 <strong>로그인이 필요한 프로젝트</strong>를 바로 실행할 수 있습니다.';
     }
     if (els.authSubmit) els.authSubmit.textContent = isSignup ? '회원가입' : '로그인';
     if (els.authPassword) {
@@ -858,6 +995,11 @@
   }
   function closeAuthModal() {
     if (els.authModal) closeModal(els.authModal);
+    // #/login 으로 들어왔던 경우 창을 닫으면 체험하기 포털로 돌아갑니다.
+    if (parseHash() === 'login') {
+      history.replaceState(null, '', '#/experience');
+      handleRoute();
+    }
   }
   function validateEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
@@ -908,10 +1050,14 @@
       var fbUser = isSignup ? await signUp(email, password, name) : await signIn(email, password);
       auth.user = userFromFirebase(fbUser) || { email: email, name: name || email.split('@')[0] };
 
+      var pendingProject = pendingLoginProjectId ? getProject(pendingLoginProjectId) : null;
+      pendingLoginProjectId = null;
       els.authForm.reset();
       closeAuthModal();
       renderAll();
-      showToast(displayName(auth.user) + '님, 환영합니다. 체험하기가 열렸습니다.');
+      showToast(pendingProject
+        ? displayName(auth.user) + '님, 로그인되었습니다. 이제 ' + pendingProject.title + ' 프로젝트를 바로 실행할 수 있습니다.'
+        : displayName(auth.user) + '님, 환영합니다.');
       if (location.hash !== '#/experience') location.hash = '#/experience';
       else handleRoute();
     } catch (err) {
@@ -967,12 +1113,13 @@
     'games': 'games',
     'films': 'films',
     'apps': 'apps',
-    'experience': 'experience'
+    'experience': 'experience',
+    'login': 'login'
   };
   var NAV_KEY_BY_ROUTE = { home: 'home', about: 'about', games: 'games', films: 'films', apps: 'apps', experience: 'experience' };
   var VIEW_BY_ROUTE = {
     home: 'view-home', about: 'view-about', games: 'view-games', films: 'view-films',
-    apps: 'view-apps', experience: 'view-experience', 'login-gate': 'view-login-gate'
+    apps: 'view-apps', experience: 'view-experience'
   };
 
   function parseHash() {
@@ -987,11 +1134,17 @@
       }
       route = 'home';
     }
-    var resolved = route;
-    if (route === 'experience' && !auth.user) resolved = 'login-gate';
+
+    // #/login — 로그인 화면. 이미 로그인되어 있으면 체험하기로 보냅니다.
+    if (route === 'login' && auth.user) {
+      history.replaceState(null, '', '#/experience');
+      route = 'experience';
+      if (els.authModal && !els.authModal.hidden) closeModal(els.authModal);
+    }
+    var resolved = route === 'login' ? 'experience' : route;
     currentRoute = route;
 
-    // 뷰 전환
+    // 뷰 전환 — 체험하기 포털은 로그인 없이도 열람할 수 있습니다.
     Object.keys(VIEW_BY_ROUTE).forEach(function (key) {
       var el = document.getElementById(VIEW_BY_ROUTE[key]);
       if (el) el.hidden = key !== resolved;
@@ -1014,9 +1167,14 @@
     if (descEl) descEl.setAttribute('content', meta.desc);
 
     if (resolved === 'experience') {
-      if (els.portalAccountName) els.portalAccountName.textContent = displayName(auth.user);
-      if (els.portalAccountEmail) els.portalAccountEmail.textContent = auth.user.email || '';
+      updatePortalAccount();
       renderPortal();
+    }
+
+    // 로그인 화면(#/login): 체험하기 포털 위에 로그인 창을 띄웁니다.
+    if (route === 'login') {
+      if (els.detailModal && !els.detailModal.hidden) closeDetail();
+      if (els.authModal && els.authModal.hidden) openAuthModal('login');
     }
 
     window.scrollTo(0, 0);
@@ -1034,6 +1192,23 @@
       e.preventDefault();
       var visId = visBtn.getAttribute('data-vis-toggle');
       setProjectVisibility(visId, isProjectHidden(visId));
+      return;
+    }
+
+    // 관리자 — 프로젝트 로그인 필수 ON/OFF 토글 (카드 · 공개 상태 관리 칩 공통)
+    var reqToggle = target.closest('[data-require-toggle]');
+    if (reqToggle) {
+      e.preventDefault();
+      var reqId = reqToggle.getAttribute('data-require-toggle');
+      setProjectRequireLogin(reqId, !isLoginRequired(reqId));
+      return;
+    }
+
+    // 로그인 필수 프로젝트 링크 — 외부 주소로 보내지 않고 #/login(로그인 화면)으로 안내
+    var reqLink = target.closest('[data-require-login]');
+    if (reqLink) {
+      pendingLoginProjectId = reqLink.getAttribute('data-require-login') || null;
+      if (parseHash() === 'login') { e.preventDefault(); handleRoute(); }
       return;
     }
 
@@ -1075,15 +1250,9 @@
       else if (action === 'logout') { e.preventDefault(); handleLogout(); }
       else if (action === 'gate-experience') {
         e.preventDefault();
-        var fromDetail = !!(els.detailModal && !els.detailModal.hidden);
-        if (auth.user) {
-          if (fromDetail) closeDetail();
-          if (location.hash !== '#/experience') location.hash = '#/experience';
-          else handleRoute();
-        } else {
-          if (fromDetail) closeDetail();
-          openAuthModal('login');
-        }
+        if (els.detailModal && !els.detailModal.hidden) closeDetail();
+        if (location.hash !== '#/experience') location.hash = '#/experience';
+        else handleRoute();
       }
       return;
     }
@@ -1132,6 +1301,7 @@
       portalResultCount: document.getElementById('portalResultCount'),
       portalAccountName: document.getElementById('portalAccountName'),
       portalAccountEmail: document.getElementById('portalAccountEmail'),
+      portalAccountLabel: document.getElementById('portalAccountLabel'),
       portalAdminBadge: document.getElementById('portalAdminBadge'),
       authModal: document.getElementById('authModal'),
       authForm: document.getElementById('authForm'),

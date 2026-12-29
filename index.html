@@ -73,7 +73,7 @@
         <a href="#/games" data-nav="games">게임</a>
         <a href="#/films" data-nav="films">영화·영상</a>
         <a href="#/apps" data-nav="apps">앱·서비스</a>
-        <a href="#/experience" data-nav="experience" id="navExperience" hidden>체험하기</a>
+        <a class="nav-experience" href="#/experience" data-nav="experience" id="navExperience">체험하기</a>
       </nav>
 
       <div class="header-actions" id="headerActions">
@@ -105,7 +105,7 @@
               <a class="btn btn-light" href="#/games">작품 살펴보기</a>
               <a class="btn btn-ghost-light" href="#/about">스튜디오 소개</a>
             </div>
-            <p class="hero-note" id="heroNote">로그인하면 상단 메뉴에 <strong>체험하기</strong>가 열립니다.</p>
+            <p class="hero-note" id="heroNote">상단 메뉴의 <strong>체험하기</strong>에서 모든 프로젝트를 바로 실행할 수 있습니다.</p>
           </div>
           <figure class="hero-feature" id="heroFeature">
             <a class="hero-feature-media" href="#/games" aria-label="ELDORIA 프로젝트 보기">
@@ -216,10 +216,11 @@
           <div>
             <p class="eyebrow eyebrow-light">EXPERIENCE PORTAL</p>
             <h2>체험하기에서 모든 프로젝트를<br>바로 실행할 수 있습니다.</h2>
-            <p class="cta-desc">로그인하면 상단 메뉴에 <strong>체험하기</strong>가 열리고, 라이브 게임·서비스를 바로 실행할 수 있습니다.</p>
+            <p class="cta-desc">상단 메뉴의 <strong>체험하기</strong>에서 라이브 게임·서비스를 바로 실행할 수 있습니다. 로그인이 필요한 프로젝트는 카드에 표시됩니다.</p>
           </div>
           <div class="cta-actions" id="ctaActions">
-            <button class="btn btn-light" type="button" data-action="open-login">로그인 / 회원가입</button>
+            <a class="btn btn-light" href="#/experience">체험하기 열기</a>
+            <button class="btn btn-ghost-light" type="button" data-action="open-login">로그인</button>
           </div>
         </div>
       </section>
@@ -244,7 +245,7 @@
           <div class="split-body">
             <p class="lead">bbojockstudio는 게임, 영상, 웹 서비스를 직접 만들어 공개하는 1인 스튜디오입니다.</p>
             <p>기획부터 제작, 배포, 운영까지 한 사람이 직접 맡습니다.</p>
-            <p>만든 것은 모두 이 사이트에 소개되어 있고, 로그인 후 <strong>체험하기</strong>에서 바로 열어 볼 수 있습니다.</p>
+            <p>만든 것은 모두 이 사이트에 소개되어 있고, <strong>체험하기</strong>에서 바로 열어 볼 수 있습니다.</p>
             <p>모든 작품의 운영 표기는 <strong>bbojockstudio</strong> 하나로 통일합니다.</p>
           </div>
         </div>
@@ -333,7 +334,7 @@
         <div class="container">
           <p class="eyebrow">GAMES</p>
           <h1>게임</h1>
-          <p class="page-lead">브라우저에서 바로 실행되는 게임부터 마인크래프트 애드온까지. 라이브 프로젝트는 로그인 후 <strong>체험하기</strong>에서 바로 실행할 수 있습니다.</p>
+          <p class="page-lead">브라우저에서 바로 실행되는 게임부터 마인크래프트 애드온까지. 라이브 프로젝트는 <strong>체험하기</strong>에서 바로 실행할 수 있습니다.</p>
         </div>
       </div>
       <section class="section">
@@ -341,9 +342,9 @@
           <div class="gate-notice" data-gate-notice>
             <div>
               <strong>체험하기</strong>에서 라이브 게임을 바로 실행할 수 있습니다.
-              <span class="gate-notice-sub">로그인하면 상단 메뉴에 체험하기가 열립니다.</span>
+              <span class="gate-notice-sub">상단 메뉴의 체험하기에서 게임을 바로 실행할 수 있습니다.</span>
             </div>
-            <button class="btn btn-dark btn-sm" type="button" data-action="gate-experience">체험하기 열기</button>
+            <button class="btn btn-dark btn-sm" type="button" data-action="gate-experience">체험하기로 이동</button>
           </div>
           <div class="card-grid" id="grid-games"><!-- app.js 렌더 --></div>
         </div>
@@ -364,9 +365,9 @@
           <div class="gate-notice" data-gate-notice>
             <div>
               <strong>체험하기</strong>에서 영상 작품의 상세 정보를 확인할 수 있습니다.
-              <span class="gate-notice-sub">로그인하면 상단 메뉴에 체험하기가 열립니다.</span>
+              <span class="gate-notice-sub">상단 메뉴의 체험하기에서 영상 작품을 확인할 수 있습니다.</span>
             </div>
-            <button class="btn btn-dark btn-sm" type="button" data-action="gate-experience">체험하기 열기</button>
+            <button class="btn btn-dark btn-sm" type="button" data-action="gate-experience">체험하기로 이동</button>
           </div>
           <div class="card-grid" id="grid-films"><!-- app.js 렌더 --></div>
         </div>
@@ -379,7 +380,7 @@
         <div class="container">
           <p class="eyebrow">APPS &amp; SERVICES</p>
           <h1>앱·서비스</h1>
-          <p class="page-lead">교실과 학생회 현장에서 실제로 쓰이는 웹 서비스. 라이브 서비스는 로그인 후 <strong>체험하기</strong>에서 바로 열 수 있습니다.</p>
+          <p class="page-lead">교실과 학생회 현장에서 실제로 쓰이는 웹 서비스. 라이브 서비스는 <strong>체험하기</strong>에서 바로 열 수 있습니다.</p>
         </div>
       </div>
       <section class="section">
@@ -387,16 +388,16 @@
           <div class="gate-notice" data-gate-notice>
             <div>
               <strong>체험하기</strong>에서 라이브 서비스를 바로 열 수 있습니다.
-              <span class="gate-notice-sub">로그인하면 상단 메뉴에 체험하기가 열립니다.</span>
+              <span class="gate-notice-sub">상단 메뉴의 체험하기에서 서비스를 바로 열 수 있습니다.</span>
             </div>
-            <button class="btn btn-dark btn-sm" type="button" data-action="gate-experience">체험하기 열기</button>
+            <button class="btn btn-dark btn-sm" type="button" data-action="gate-experience">체험하기로 이동</button>
           </div>
           <div class="card-grid" id="grid-apps"><!-- app.js 렌더 --></div>
         </div>
       </section>
     </section>
 
-    <!-- ═══════════ VIEW: EXPERIENCE (로그인 필요) ═══════════ -->
+    <!-- ═══════════ VIEW: EXPERIENCE (체험하기 포털 — 로그인 없이 열람 가능, 로그인 필수 프로젝트만 로그인 안내) ═══════════ -->
     <section class="view" id="view-experience" data-view="experience" aria-label="체험하기" hidden>
       <div class="portal-head">
         <div class="container">
@@ -407,10 +408,10 @@
             <div>
               <p class="eyebrow eyebrow-light">EXPERIENCE PORTAL</p>
               <h1>체험하기</h1>
-              <p class="page-lead page-lead-light">bbojockstudio의 모든 프로젝트를 한곳에서 실행하고 확인하세요. 라이브 프로젝트는 새 탭에서 바로 열립니다.</p>
+              <p class="page-lead page-lead-light">bbojockstudio의 모든 프로젝트를 한곳에서 실행하고 확인하세요. 라이브 프로젝트는 새 탭에서 바로 열립니다. 로그인이 필요한 프로젝트는 로그인 후 실행할 수 있습니다.</p>
             </div>
             <div class="portal-account">
-              <span class="portal-account-label">SIGNED IN</span>
+              <span class="portal-account-label" id="portalAccountLabel">SIGNED IN</span>
               <strong id="portalAccountName">-</strong>
               <span id="portalAccountEmail">-</span>
               <span class="portal-admin-mark" id="portalAdminBadge" hidden>관리자 모드</span>
@@ -455,20 +456,6 @@
       </section>
     </section>
 
-    <!-- ═══════════ VIEW: LOGIN GATE (비로그인 상태에서 #/experience 접근 시) ═══════════ -->
-    <section class="view" id="view-login-gate" data-view="login-gate" aria-label="로그인 필요" hidden>
-      <div class="gate-page">
-        <div class="container gate-inner">
-          <p class="eyebrow">MEMBER ONLY</p>
-          <h1>체험하기는 로그인 후<br>이용할 수 있습니다.</h1>
-          <p class="page-lead">로그인하면 상단 메뉴에 <strong>체험하기</strong>가 열리고, bbojockstudio의 라이브 프로젝트를 바로 실행할 수 있습니다.</p>
-          <div class="gate-actions">
-            <button class="btn btn-dark" type="button" data-action="open-login">로그인</button>
-            <button class="btn btn-outline" type="button" data-action="open-signup">회원가입</button>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <!-- ───────────────────────── FOOTER ───────────────────────── -->
@@ -490,7 +477,7 @@
           </ul>
         </div>
         <div>
-          <h4>멤버</h4>
+          <h4>체험</h4>
           <ul>
             <li><a href="#/experience" data-footer-experience>체험하기</a></li>
             <li><button type="button" class="footer-link-btn" data-action="open-login">로그인</button></li>
@@ -500,9 +487,9 @@
           <h4>외부</h4>
           <ul>
             <li><a href="https://github.com/bbyojock" target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>
-            <li><a href="https://goatram.onrender.com/" target="_blank" rel="noopener noreferrer">GOAT RAMPAGE ↗</a></li>
-            <li><a href="https://srsedu.pages.dev/" target="_blank" rel="noopener noreferrer">EDURIX ↗</a></li>
-            <li><a href="https://schub.pages.dev/" target="_blank" rel="noopener noreferrer">SCHUB ↗</a></li>
+            <li><a href="https://goatram.onrender.com/" target="_blank" rel="noopener noreferrer" data-footer-project="goatrampage">GOAT RAMPAGE ↗</a></li>
+            <li><a href="https://srsedu.pages.dev/" target="_blank" rel="noopener noreferrer" data-footer-project="edurix">EDURIX ↗</a></li>
+            <li><a href="https://schub.pages.dev/" target="_blank" rel="noopener noreferrer" data-footer-project="schub">SCHUB ↗</a></li>
           </ul>
         </div>
       </div>
@@ -520,7 +507,7 @@
       <button class="modal-close" type="button" data-action="close-auth" aria-label="닫기">×</button>
       <div class="auth-brand"><img src="assets/brand-mark.png" alt="" width="44" height="26"><span>BBOJOCKSTUDIO</span></div>
       <h2 id="authTitle">로그인</h2>
-      <p class="auth-lead" id="authLead">로그인하면 상단 메뉴에 <strong>체험하기</strong>가 열립니다.</p>
+      <p class="auth-lead" id="authLead">로그인하면 <strong>로그인이 필요한 프로젝트</strong>를 바로 실행할 수 있습니다.</p>
 
       <div class="auth-tabs" role="tablist" aria-label="로그인 또는 회원가입">
         <button class="auth-tab is-active" type="button" role="tab" aria-selected="true" data-auth-tab="login">로그인</button>
