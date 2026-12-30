@@ -8,6 +8,27 @@
 window.BBOJOCK_PROJECTS = [
   /* ───────────── GAMES ───────────── */
   {
+    id: 'afterlight',
+    category: 'game',
+    title: 'AFTERLIGHT: ZERO HOUR',
+    subtitle: '6개 구역 + 사격 훈련장 브라우저 FPS — 라이트맵·온라인 대전',
+    status: 'LIVE',
+    meta: '6개 구역 100×100 m · 사격 훈련장 · 온라인 계정·방·친구·리플레이 · 오프라인 봇전',
+    url: 'https://afterlight-zero-hour.bbojock.workers.dev/',
+    image: 'assets/afterlight.webp',
+    imageAlt: 'AFTERLIGHT: ZERO HOUR 키아트 — 빛이 드는 수영장과 총을 든 병사',
+    featured: true,
+    tags: ['FPS', '온라인', '3D', 'WebGL', '라이트맵', '배틀로얄'],
+    summary: '라이트맵과 PBR 재질로 구워낸 6개 구역(수영장·병원·산업 단지·폐허 시가지·숲·공항)과 사격 훈련장을 무대로 하는 브라우저 FPS. 온라인 계정·비공개 방·친구 초대·리플레이까지 모두 동작합니다.',
+    details: [
+      '6개 구역 100 × 100 m + 56 m 사격 훈련장. C++ 레이트레이서로 구워낸 라이트맵·프로브, PBR 재질, 반사·굴절 수면, 조건별 태양 광선.',
+      '게임 모드 — 프리포올 · 팀 데스매치 · 제거전 · 점령전 · 배틀 로얄 · 훈련장. 오프라인 봇 난이도 4단계(초급·보통·고급·전문), 최대 12인.',
+      '온라인 — 계정 로그인, 공개 매칭, 비공개 방 코드, 친구 요청·초대(2분 유효), 10초 맵 투표, 전적·크레딧·레이팅. Cloudflare Workers + Durable Objects 권위 서버.',
+      '무기 40종(10계열)과 장비·소모품, 20초 리플레이 다시 보기·JSON 내보내기, 사진 모드(자유 카메라·심도·노출), 오프라인 맵 전체 캐시.',
+      'WASD 이동 · Shift 달리기 · Space 점프·기어오르기 · 좌클릭 사격 · 우클릭 조준 · R 재장전 · 1~3 무기 · P 사진 모드 · L 손전등 · Esc 메뉴. 데스크톱 키보드·마우스와 WebGL 2가 필요합니다.'
+    ]
+  },
+  {
     id: 'depot',
     category: 'game',
     title: 'DEPOT',
