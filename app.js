@@ -63,7 +63,7 @@
     },
     games: {
       title: '게임 | bbojockstudio (뾰족스튜디오)',
-      desc: '뾰족스튜디오의 게임 — ELDORIA, GOAT RAMPAGE, RIDGELINE, Castle Defense, DEPOT, WildRPG, 진즈키우기.'
+      desc: '뾰족스튜디오의 게임 — AFTERLIGHT: ZERO HOUR, ELDORIA, GOAT RAMPAGE, RIDGELINE, Castle Defense, DEPOT, WildRPG, 진즈키우기.'
     },
     films: {
       title: '영화·영상 | bbojockstudio (뾰족스튜디오)',

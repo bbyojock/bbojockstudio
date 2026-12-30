@@ -40,6 +40,8 @@ python3 -m http.server 8090
 
 | 프로젝트 | 분야 | 상태 | 주소 |
 | --- | --- | --- | --- |
+| AFTERLIGHT: ZERO HOUR | 게임 | LIVE | https://afterlight-zero-hour.bbojock.workers.dev/ |
+| DEPOT | 게임 | LIVE | https://depot-fps.bbojock.workers.dev/ |
 | ELDORIA | 게임 | COMING SOON (2027.02.25 출시 예정) | — (상세 카드) |
 | GOAT RAMPAGE (염소 게임) | 게임 | LIVE | https://goatram.onrender.com/ |
 | RIDGELINE | 게임 | LIVE | https://ridgeline-mtb.bbojock.workers.dev/ |
