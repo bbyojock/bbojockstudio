@@ -11,21 +11,21 @@ window.BBOJOCK_PROJECTS = [
     id: 'depot',
     category: 'game',
     title: 'DEPOT',
-    subtitle: '브라우저 1v1 / 2v2 FPS — 햇빛 드는 창고 아레나',
+    subtitle: '브라우저 1v1 / 2v2 온라인 FPS — 햇빛 드는 창고 아레나',
     status: 'LIVE',
-    meta: '1v1 · 2v2 봇전 · 5라운드 선승 · WebGL 2',
-    url: 'https://bbyojock.github.io/depot-fps/',
+    meta: '온라인 1v1 · 2v2 · 방 코드 · 전적 · 오프라인 봇전 · 5라운드 선승',
+    url: 'https://depot-fps.bbojock.workers.dev/',
     image: 'assets/depot.webp',
     imageAlt: 'DEPOT 플레이 화면 — 햇빛이 드는 창고 아레나와 권총, 컨테이너와 웅덩이',
     featured: true,
-    tags: ['FPS', '1v1', '2v2', '3D', 'WebGL', '라이트맵'],
-    summary: '경로 추적 라이트맵과 PBR 텍스처로 구워낸 햇빛 드는 창고 아레나의 브라우저 1v1·2v2 FPS. 설치 없이 봇과 바로 붙습니다.',
+    tags: ['FPS', '1v1', '2v2', '온라인', '3D', 'WebGL', '라이트맵'],
+    summary: '경로 추적 라이트맵과 PBR 텍스처로 구워낸 햇빛 드는 창고 아레나의 브라우저 1v1·2v2 FPS. 온라인 빠른 대전·방 코드·전적과 오프라인 봇전이 모두 동작합니다.',
     details: [
       'C++ CPU 패스트레이서로 구워낸 9.4MB 라이트맵과 앰비언트 프로브, 절차 생성 PBR 텍스처(법선·러프니스·AO)를 WebGL 2 셰이더로 렌더링.',
-      '1v1 · 2v2 오프라인 봇전, 5라운드 선승. 봇 난이도 3단계(쉬움·보통·어려움), 그래픽 품질 4단계(낮음·중간·높음·최상).',
+      '온라인 1v1·2v2 빠른 대전, 5자리 방 코드로 친구와 대전, 전적(리더보드) — Cloudflare Workers + Durable Objects 권위 서버로 실시간 동기화.',
+      '오프라인 1v1 · 2v2 봇전도 바로 가능. 5라운드 선승, 봇 난이도 3단계(쉬움·보통·어려움), 그래픽 품질 4단계(낮음·중간·높음·최상).',
       '40×28 m 창고 아레나 — 컨테이너·크레이트·드럼통 엄폐물, 천창에서 쏟아지는 햇빛과 웅덩이 반사, 탄착 흔적과 히트 마커.',
-      'WASD 이동 · Space 점프 · Shift 걷기 · 좌클릭 사격 · 우클릭 조준 · R 재장전 · Tab 점수판 · Esc 메뉴.',
-      'GitHub Pages 데모는 오프라인 봇전을 지원합니다. 온라인 빠른 대전·방 코드·전적(리더보드)은 Cloudflare Worker + Durable Objects 백엔드를 배포하면 동작합니다.'
+      'WASD 이동 · Space 점프 · Shift 걷기 · 좌클릭 사격 · 우클릭 조준 · R 재장전 · Tab 점수판 · Esc 메뉴.'
     ]
   },
   {
