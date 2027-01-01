@@ -8,6 +8,27 @@
 window.BBOJOCK_PROJECTS = [
   /* ───────────── GAMES ───────────── */
   {
+    id: 'jeju2',
+    category: 'game',
+    title: 'JEJU 2.0',
+    subtitle: '제주도 전역 3D 오픈월드 — 배틀로얄·프리 로밍·운송·드론 멀티플레이',
+    status: 'LIVE',
+    meta: '제주·우도 전역 · OSM·SRTM·Sentinel-2 지형 · 운송 31종·드론·페리 · 최대 10인 멀티',
+    url: 'https://jeju-2.bbojock.workers.dev/',
+    image: 'assets/jeju.webp',
+    imageAlt: 'JEJU 2.0 메뉴 화면 — 성산일출봉과 제주 해안, JEJU ISLAND WARFARE',
+    featured: true,
+    tags: ['FPS', '배틀로얄', '오픈월드', '3D', 'WebGL', '멀티플레이', '제주'],
+    summary: '제주도 전역을 실제 지형·해안선·위성영상으로 재현한 브라우저 3D 오픈월드. 프리 로밍으로 성산항에서 우도까지 페리를 타고, 차량·헬기·드론을 몰고 근접전에서 배틀로얄까지 즐깁니다.',
+    details: [
+      'AWS Terrain Tiles 고도 격자(3,264×1,664)와 OpenStreetMap 해안선·도로·건물 약 2만 5천 동, ESA WorldCover·2024년 Sentinel-2 영상을 합쳐 만든 제주·우도 전역 월드.',
+      '게임 모드 — 프리 로밍(전투 피해·안전지대 없음), 배틀 로얄(솔로 10 · 듀오 5팀 · 트리오 4팀 · 5인조 2팀), 1v1·2v2·2v2v2·3v3, 커스텀 매치(2~10인)와 봇 충원.',
+      '운송 31종 — 도로(승용차·SUV·트럭·버스·군용 KLTV·K808·K21·K2 등), 해상(여객선·고속정·보트), 항공(헬기 KUH-1 등). 성산↔천진 항로 약 2.64km 페리, 드론(소형·고정익·DJI Inspire·Matrice 350) 정찰.',
+      '실시간 멀티플레이 — Cloudflare Worker WebSocket 프록시로 연결되는 Node 권위 서버, 방 코드 6자리 참가·팀 로비·호스트 이전·재접속, 40Hz 시뮬레이션.',
+      'WASD 이동 · Shift 질주 · Space 점프 · C 앉기 · Z 엎드리기 · 좌클릭 사격 · 우클릭 조준 · R 재장전 · E 상호작용 · Tab 인벤토리 · M 지도 · T 운송 수단 · B 드론 · G 비행. 데스크톱 Chrome/Edge(WebGL 2) 권장.'
+    ]
+  },
+  {
     id: 'afterlight',
     category: 'game',
     title: 'AFTERLIGHT: ZERO HOUR',
