@@ -40,7 +40,7 @@ python3 -m http.server 8090
 
 | 프로젝트 | 분야 | 상태 | 주소 |
 | --- | --- | --- | --- |
-| JEJU 2.0 | 게임 | LIVE | https://jeju-2.bbojock.workers.dev/ |
+| JEJU 3.0 | 게임 | LIVE | https://jeju-2.bbojock.workers.dev/ |
 | AFTERLIGHT: ZERO HOUR | 게임 | LIVE | https://afterlight-zero-hour.bbojock.workers.dev/ |
 | DEPOT | 게임 | LIVE | https://depot-fps.bbojock.workers.dev/ |
 | ELDORIA | 게임 | COMING SOON (2027.02.25 출시 예정) | — (상세 카드) |
