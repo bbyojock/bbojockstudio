@@ -18,7 +18,7 @@ bbojockstudio-web/
 ├── styles.css          # 절제된 기업형 디자인 (딥네이비 · 1px 헤어라인 · 모노크롬)
 ├── app.js              # 해시 라우터 · 카드/상세 렌더 · 체험하기 포털 · Firebase Authentication 인증 · Firestore 공개 상태
 ├── data/
-│   └── projects.js     # 프로젝트 13개 데이터 (카드·상세·링크의 단일 소스)
+│   └── projects.js     # 프로젝트 14개 데이터 (카드·상세·링크의 단일 소스)
 ├── assets/             # 최적화된 로고·커버 이미지 (webp/png) · OG 커버 · 파비콘
 ├── robots.txt          # 모든 크롤러 허용 + sitemap 주소
 ├── sitemap.xml         # 사이트맵
@@ -40,6 +40,7 @@ python3 -m http.server 8090
 
 | 프로젝트 | 분야 | 상태 | 주소 |
 | --- | --- | --- | --- |
+| JEJU: MY REGION | 게임 | LIVE | https://jeju-my-region.bbojock.workers.dev/ |
 | JEJU: BLACK TIDE | 게임 | LIVE | https://jeju-2.bbojock.workers.dev/ |
 | AFTERLIGHT: ZERO HOUR | 게임 | LIVE | https://afterlight-zero-hour.bbojock.workers.dev/ |
 | DEPOT | 게임 | LIVE | https://depot-fps.bbojock.workers.dev/ |
